@@ -87,3 +87,33 @@ dotnet run --project MyApplication/MyApplication.csproj -- --initialize-owner
 ```
 
 The command creates a new confirmed owner only if no owner exists, and does not promote an existing account. Clear the environment variables afterward. It is not exposed as an HTTP endpoint. The starter does not expose trusted administrative or preview authority on public requests. Normal-mode Editor authority inherited from the owner role remains available. In production, sign-in cookies require HTTPS; localhost development can use HTTP. Persist and protect `Data/keys` and the identity database separately, and adopt database migrations when extending the schema. Owners and the final usable administrator can not delete their account. Account deletion revokes credentials and retains the stable ID for historical relationships. External account links and the complete admin UI are not yet included in the starter. See [extraction status](extraction.md).
+
+
+## Opt into trusted account administration
+
+The development host does not automatically expose an administration area.
+To add one to an installation, register
+`AddFrameworkAccountAdministration<TUser, TContext>()` together with the
+same account role hierarchy, scoped role policy, mode lookup and scoped role
+store used by the installation's Identity services. Implement the
+`FrameworkAdminAccountsControllerBase<TUser, TContext>` abstract controller
+in the application with an explicit route prefix (for example,
+`[Route("admin/accounts")]`). Supply the registered normal modes through its
+`NormalModes` property; there is no local enum or fixed list of installation
+names in the framework.
+
+Configure the inherited `AuthorizationPolicies.AdminAccess` authorization
+policy to require authenticated administrative authority **and** trusted
+ingress. Do not replace that policy with an unconditional or public role-only
+grant. The service independently checks persisted acting-account roles and
+protects the Owner and final usable administrator. All mutations are POST with
+antiforgery validation, and role changes require an explicit `enabled` value.
+
+Provide `Index` and `Details` views using the framework's
+`AdminAccountListViewModel` and `AdminAccountDetailViewModel`. The detail model
+includes actual assigned roles and available normal-mode scopes with their
+allowed roles. For inheritance displays, use the registered
+`FrameworkRoleHierarchy`. The host owns styling and navigation;
+`ReturnToAccountLogin` and `ReturnToAccountProfile` can be overridden when it
+uses different account controller routes. No administration route or trusted
+authorization is installed in a generated blank application.

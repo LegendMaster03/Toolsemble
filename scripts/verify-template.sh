@@ -133,6 +133,8 @@ curl --fail --silent "$base/articles" | grep -F 'No articles are currently avail
 test "$(curl --silent --output /dev/null --write-out '%{http_code}' "$base/articles/unknown")" = 404
 test "$(curl --silent --output /dev/null --write-out '%{http_code}' "$base/tool-host/registrations/internal/api/upstream")" = 404
 test "$(curl --silent --output /dev/null --write-out '%{http_code}' "$base/account/register")" = 404
+# Registering Identity alone must not discover privileged controller routes.
+test "$(curl --silent --output /dev/null --write-out '%{http_code}' "$base/admin/accounts")" = 404
 test "$(curl --silent --output /dev/null --write-out '%{http_code}' "$base/editor/content")" = 302
 stop_host
 
@@ -157,6 +159,7 @@ test "$(curl --silent --output "$workspace/login-response" --write-out '%{http_c
     --data-urlencode "Email=acceptance@example.invalid" --data-urlencode "Password=$test_password" \
     --data-urlencode "ReturnUrl=/account" "$base/account/login")" = 302
 curl --fail --silent --cookie "$workspace/cookies" "$base/account" | grep -F 'acceptance@example.invalid'
+test "$(curl --silent --cookie "$workspace/cookies" --output /dev/null --write-out '%{http_code}' "$base/admin/accounts")" = 404
 curl --fail --silent --cookie "$workspace/cookies" "$base/editor/content" | grep -F 'No editable content is available.'
 curl --fail --silent --cookie "$workspace/cookies" --cookie-jar "$workspace/cookies" "$base/editor/content/new" > "$workspace/editor.html"
 editor_token="$(token "$workspace/editor.html")"

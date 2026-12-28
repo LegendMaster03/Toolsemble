@@ -205,6 +205,19 @@ disposable Tool via standalone, proxied and embedded HTTP paths. Optional
 headless-browser acceptance verifies actual module execution. No domain
 application code or private authentication endpoints are supplied by default.
 
+## Stage 18: portable account administration presentation contract
+
+The Identity library now supplies the abstract MVC administration controller,
+account list/detail models, and registry-driven role scope presentation.
+The concrete Site controller supplies its route and registered modes only;
+its views use the configured shared role hierarchy instead of a Site-specific
+role wrapper. All existing mutation routes and policy checks are retained.
+Missing or invalid role-toggle form values are rejected rather than treated as
+a request to remove roles. Private administration pages are not cacheable.
+The blank template still exposes no administration routes, including after
+Owner provisioning. Each host explicitly composes trusted access and its own
+Razor presentation; the library imposes no CSS framework.
+
 ## Remaining extraction boundaries
 
 1. Complete mode presentation and synthetic Development/fallback UI: migrate portable views and static assets into a Razor class library and remove remaining legacy enum projections.
