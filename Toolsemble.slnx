@@ -7,6 +7,7 @@
     <Project Path="src/Toolsemble.Content.Storage/Toolsemble.Content.Storage.csproj" />
     <Project Path="src/Toolsemble.Tools/Toolsemble.Tools.csproj" />
     <Project Path="src/Toolsemble.Tools.Hosting/Toolsemble.Tools.Hosting.csproj" />
+    <Project Path="src/Toolsemble.Tools.Storage/Toolsemble.Tools.Storage.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/Toolsemble.Tests/Toolsemble.Tests.csproj" />

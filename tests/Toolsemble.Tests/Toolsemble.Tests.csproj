@@ -11,6 +11,7 @@
     <ProjectReference Include="../../src/Toolsemble.Content.Storage/Toolsemble.Content.Storage.csproj" />
     <ProjectReference Include="../../src/Toolsemble.Tools/Toolsemble.Tools.csproj" />
     <ProjectReference Include="../../src/Toolsemble.Tools.Hosting/Toolsemble.Tools.Hosting.csproj" />
+    <ProjectReference Include="../../src/Toolsemble.Tools.Storage/Toolsemble.Tools.Storage.csproj" />
     <Using Include="Xunit" />
   </ItemGroup>
 </Project>
