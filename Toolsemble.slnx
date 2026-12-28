@@ -1,6 +1,7 @@
 <Solution>
   <Folder Name="/src/">
     <Project Path="src/Toolsemble.Core/Toolsemble.Core.csproj" />
+    <Project Path="src/Toolsemble.Identity/Toolsemble.Identity.csproj" />
     <Project Path="src/Toolsemble.Content/Toolsemble.Content.csproj" />
     <Project Path="src/Toolsemble.Content.Storage/Toolsemble.Content.Storage.csproj" />
     <Project Path="src/Toolsemble.Tools/Toolsemble.Tools.csproj" />

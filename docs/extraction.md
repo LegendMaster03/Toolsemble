@@ -39,11 +39,22 @@ and public visibility, redirects, homepage selection, and editor source access a
 The Site adapts its existing mode context and redirect namespaces. Source selection runs before
 publication checks; a preview can not override sources without developer inspection authority.
 
+## Stage 5: identity authorization and account infrastructure
+
+Toolsemble.Identity owns global role inheritance, standard scoped Editor/Tester roles,
+explicit installation role contributions, claims and interactive sign-in factories,
+scoped role persistence through ASP.NET Identity, trusted privilege projection,
+mode-scoped authorization, SMTP and connection string resolution. The Site supplies
+its existing Rules Lawyer contribution, role scope compatibility, trusted ingress,
+database defaults and concrete EF account model. The portable role hierarchy rejects
+unknown mode scopes by default; the Site legacy adapter preserves dynamic mode
+capability checks at its existing registered-mode request and storage boundaries.
+
 ## Remaining extraction boundaries
 
 1. Complete mode presentation and synthetic Development/fallback UI: migrate portable views and static assets into a Razor class library and remove remaining legacy enum projections.
 2. Package portable content controllers and editor views once shared Identity authorization is extracted.
-3. Identity and authorization: separate plugin-owned Discord persistence and registration, keep data protection application identity installation-owned, retain scoped capability behavior.
+3. Complete Identity persistence and account linking: separate plugin-owned Discord persistence and registration, extract account linking contracts/providers, keep data protection application identity installation-owned.
 4. Tool hosting: extract generic proxy, session, lifecycle and delegation implementations; move Dorks & Dice campaign and character authorization projections into a consumer extension. Preserve existing HTTP wire names until a versioned transition is available.
 5. Host composition and tool authoring: expose registration extensions, package reusable UI and assets, provide a minimal example host and tool-development templates. Existing applications must remain independently deployable.
 
