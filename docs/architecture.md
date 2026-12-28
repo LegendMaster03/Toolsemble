@@ -40,3 +40,13 @@ A service registration does not automatically get a browser route. The abstract 
 Group files by behavior: contracts, registration, persistence, transport, authorization, endpoints, and operations. Keep database schema migrations beside the storage implementation and preserve stable IDs. Controllers are thin HTTP boundaries; business logic belongs in the appropriate service or installed application. Public interfaces document their contract and trust assumptions. Comments should explain lifecycle, invariants, security boundaries, and non-obvious decisions instead of restating ordinary statements.
 
 Use tests at each boundary. Changes to a public API require updating the consuming template, the corresponding library tests, and existing consumer integrations. See [Getting started](getting-started.md) and [Tool authoring](tool-authoring.md).
+
+
+### Independent Tool authentication boundary
+
+The portable Tools contract package contains registration identity, wire
+names and protocol DTOs, and an opt-in server ticket client. It holds no
+host MVC controllers, no ticket-issuing store and no installation-specific
+projection. Tools.Hosting supplies the authoritative gateway, issuance,
+redemption and browser shell. Independent Tool services can reference Tools
+for protected endpoints without adding Hosting as an application part.

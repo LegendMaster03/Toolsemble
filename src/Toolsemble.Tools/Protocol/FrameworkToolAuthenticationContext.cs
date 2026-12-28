@@ -1,6 +1,6 @@
 using System.Text.Json.Serialization;
 
-namespace Toolsemble.Tools.Hosting;
+namespace Toolsemble.Tools;
 
 public sealed class ToolHostApiSession
 {

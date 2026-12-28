@@ -3,11 +3,6 @@ using System.Security.Cryptography;
 
 namespace Toolsemble.Tools.Hosting;
 
-public interface IToolRegistrationContext
-{
-    string RegistrationKey { get; }
-}
-
 /// <summary>Process-local, single-use, registration-scoped capabilities. Hosts use separate
 /// stores for each capability class; multi-instance deployments require shared atomic storage.</summary>
 public sealed class ToolTicketStore<TContext> : IToolTicketService<TContext> where TContext : class, IToolRegistrationContext

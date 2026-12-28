@@ -1,4 +1,3 @@
-using System.Text.RegularExpressions;
 using Toolsemble.Core.Modes;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -12,7 +11,7 @@ namespace Toolsemble.Tools.Hosting;
 /// </summary>
 [Authorize(Policy = AuthorizationPolicies.DevAccess)]
 [ResponseCache(Location = ResponseCacheLocation.None, NoStore = true)]
-public abstract partial class FrameworkDevelopmentToolsControllerBase : Controller
+public abstract class FrameworkDevelopmentToolsControllerBase : Controller
 {
     private readonly IToolRegistry _toolRegistry;
     private readonly IToolHealthService _toolHealthService;
@@ -214,14 +213,14 @@ public abstract partial class FrameworkDevelopmentToolsControllerBase : Controll
             ModelState.AddModelError(nameof(model.DisplayName), "Display name is required.");
         }
 
-        if (string.IsNullOrWhiteSpace(model.Key) || !ToolKeyRegex().IsMatch(model.Key))
+        if (string.IsNullOrWhiteSpace(model.Key) || !ToolRegistrationIdentity.IsValidSegment(model.Key))
         {
             ModelState.AddModelError(nameof(model.Key), "Registration key must contain only lowercase letters, numbers, and hyphens.");
         }
 
         if (model.Kind == ToolKind.Application)
         {
-            if (string.IsNullOrWhiteSpace(model.Slug) || !ToolKeyRegex().IsMatch(model.Slug))
+            if (string.IsNullOrWhiteSpace(model.Slug) || !ToolRegistrationIdentity.IsValidSegment(model.Slug))
             {
                 ModelState.AddModelError(nameof(model.Slug), "Public slug must contain only lowercase letters, numbers, and hyphens.");
             }
@@ -261,7 +260,7 @@ public abstract partial class FrameworkDevelopmentToolsControllerBase : Controll
         }
 
         var invalidDelegationTarget = model.DelegationTargets
-            .FirstOrDefault(target => !ToolKeyRegex().IsMatch(target));
+            .FirstOrDefault(target => !ToolRegistrationIdentity.IsValidSegment(target));
         if (invalidDelegationTarget is not null)
         {
             ModelState.AddModelError(
@@ -356,6 +355,4 @@ public abstract partial class FrameworkDevelopmentToolsControllerBase : Controll
     private static string? NullIfWhiteSpace(string? value) =>
         string.IsNullOrWhiteSpace(value) ? null : value.Trim();
 
-    [GeneratedRegex("^[a-z0-9]+(?:-[a-z0-9]+)*$", RegexOptions.CultureInvariant)]
-    private static partial Regex ToolKeyRegex();
 }

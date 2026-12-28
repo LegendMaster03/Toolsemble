@@ -127,3 +127,43 @@ controls form visibility; the server normalizes and validates all changes.
 Package acceptance first checks that the generated blank host has no
 management routes, then compiles a disposable, loopback-only opt-in fixture
 and verifies authorized registration creation and removal.
+
+
+### Opt-in server-side authentication client
+
+Independent Tools that handle account-specific data can reference the
+`Toolsemble.Tools` package without referencing the host's HTTP controllers.
+The protocol DTOs and configurable `ToolWireHeaders` live in this package.
+A Tool registers its client with an explicitly configured trusted host origin
+and stable registration key; supply the public slug for application tickets
+that use the existing slug-based introspection route.
+
+```csharp
+builder.Services.AddToolsembleAuthenticationClient<FrameworkToolAuthenticationContext>(
+    new ToolAuthenticationClientOptions(
+        new Uri("http://tool-host:8080/"),
+        RegistrationKey: "example-tool",
+        PublicSlug: "example-tool"));
+```
+
+Inject `IToolAuthenticationClient<FrameworkToolAuthenticationContext>` into
+a protected Tool endpoint and call `AuthenticateAsync(Request, cancellationToken)`.
+Check the result status explicitly: `NoTicket` is an anonymous request,
+`Rejected` is an invalid capability, `HostUnavailable` is a service failure,
+and only `Authenticated` contains a verified host identity. Treat a failed
+authentication attempt as a denial rather than an anonymous fallback.
+Tool-specific authorization (such as ownership of content or a game record)
+remains the Tool's responsibility. Derived DTOs may carry a host's legitimate
+domain-specific projections.
+
+The client uses a fixed server-configured authority, accepts only the exact
+registration introspection routes, redeems via a restricted cookie-free,
+redirect-free HTTP transport, bounds the context payload and its full redemption duration, validates the
+contract version and stable registration key, and shares a single redemption
+task within the incoming HTTP request. It does not trust browser identity
+fields or create a default login, authentication principal, or private route.
+The standalone Tool template remains independent by default; configure the
+client only for the server routes that genuinely require host identity.
+Package acceptance opts in to a disposable Tool endpoint and verifies the
+actual host gateway issues and redeems one ticket for two authorization checks
+in the same request. Direct anonymous and forged-token requests are rejected.

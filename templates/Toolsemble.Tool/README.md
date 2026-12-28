@@ -17,3 +17,18 @@ supplied identity, and never expose or persist server-side authentication
 tickets in browser code or logs. For authenticated integrated operations,
 redeem the host-issued one-time ticket via the configured trusted host before
 authorizing any resource. Do not expose private upstream routes directly.
+
+
+## Optional authenticated backend
+
+For a Tool with genuinely account-specific endpoints, add a reference to the
+`Toolsemble.Tools` package at the host's installed framework version. The
+package provides the server-side ticket client and protocol DTOs without
+bringing in the host's HTTP controllers. Configure the client with the
+deployment-owned host origin, stable registration key and public slug (if
+applicable), and use it only from protected server routes. A valid ticket
+context identifies the user and Tool; your application still authorizes access
+to its own data. Do not expose introspection tickets to browser JavaScript,
+trust forwarded identity headers, or require Toolsemble for standalone public
+features. See the framework's Tool authoring documentation for the opt-in
+`AddToolsembleAuthenticationClient<TContext>` registration and result handling.

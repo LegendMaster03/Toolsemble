@@ -329,3 +329,70 @@ curl --fail --silent --cookie "$workspace/cookies" "$base/development/tools/$reg
 test "$(curl --silent --cookie "$workspace/cookies" --output /dev/null --write-out '%{http_code}' --data-urlencode "__RequestVerificationToken=$registration_token" "$base/development/tools/$registration_id/delete")" = 302
 test "$(curl --silent --cookie "$workspace/cookies" --output /dev/null --write-out '%{http_code}' "$base/development/tools/$registration_id")" = 404
 echo "Explicitly opted-in trusted registration administration created and removed a disposable Tool."
+# The standalone Tool opts into the portable Tools package, not Hosting.
+# No credentials or host endpoint implementations are installed by default.
+kill "$tool_pid" 2>/dev/null || true
+wait "$tool_pid" 2>/dev/null || true
+tool_pid=""
+cp "$root/scripts/fixtures/AuthenticatedToolAcceptance.cs" "$workspace/tool/Controllers/"
+python3 - "$workspace/tool/AcceptanceTool.csproj" "$workspace/tool/Program.cs" "$mode" "$root" "$project" <<'TOOLFIXTURE'
+from pathlib import Path
+import sys
+import xml.etree.ElementTree as ET
+project = Path(sys.argv[1])
+source = Path(sys.argv[2])
+mode, root, host_project = sys.argv[3:]
+if mode == "packages":
+    version = ET.parse(host_project).findtext(".//ToolsembleVersion")
+    assert version
+    reference = f'<PackageReference Include="Toolsemble.Tools" Version="{version}" />'
+else:
+    reference = f'<ProjectReference Include="{root}/src/Toolsemble.Tools/Toolsemble.Tools.csproj" />'
+project.write_text(project.read_text().replace("</Project>", f"  <ItemGroup>{reference}</ItemGroup>\n</Project>"))
+program = source.read_text()
+anchor = "var app = builder.Build();"
+assert anchor in program
+source.write_text(program.replace(anchor,
+    'Toolsemble.Acceptance.AuthenticatedToolAcceptance.Install(builder.Services, builder.Configuration["Acceptance:HostOrigin"]!);\n' + anchor))
+TOOLFIXTURE
+if [[ "$mode" == packages ]]; then
+    dotnet restore "$workspace/tool/AcceptanceTool.csproj" --configfile "$workspace/NuGet.Config" -m:1
+else
+    dotnet restore "$workspace/tool/AcceptanceTool.csproj" -m:1
+fi
+python3 - "$workspace/tool/obj/project.assets.json" <<'CLIENTDEPS'
+import json, sys
+libraries = json.load(open(sys.argv[1]))["libraries"]
+assert any(name.startswith("Toolsemble.Tools/") for name in libraries)
+assert all(not name.startswith("Toolsemble.Tools.Hosting/") for name in libraries)
+print("Independent authentication client does not depend on hosting controllers.")
+CLIENTDEPS
+dotnet publish "$workspace/tool/AcceptanceTool.csproj" --configuration Release --no-restore \
+    -m:1 -p:UseSharedCompilation=false --output "$workspace/tool-published"
+(
+    cd "$workspace/tool-published"
+    exec env Acceptance__HostOrigin="$base/" dotnet AcceptanceTool.dll --urls "$tool_base"
+) > "$workspace/tool.log" 2>&1 &
+tool_pid="$!"
+for attempt in $(seq 1 45); do
+    if curl --fail --silent "$tool_base/health" > "$workspace/tool-health.json"; then break; fi
+    if ! kill -0 "$tool_pid" 2>/dev/null; then cat "$workspace/tool.log"; exit 1; fi
+    sleep 1
+done
+grep -F '"status":"healthy"' "$workspace/tool-health.json"
+test "$(curl --silent --output /dev/null --write-out '%{http_code}' "$tool_base/authenticated-identity")" = 401
+test "$(curl --silent --output /dev/null --write-out '%{http_code}' \
+    --header 'X-Toolsemble-Tool-Auth-Ticket: forged' \
+    --header 'X-Toolsemble-Tool-Auth-Introspection-Path: /tool-host/acceptance-module/api/introspect' \
+    "$tool_base/authenticated-identity")" = 401
+test "$(curl --silent --output /dev/null --write-out '%{http_code}' "$tool_base/tool-host/acceptance-module/api/introspect")" = 404
+test "$(curl --silent --output /dev/null --write-out '%{http_code}' "$base/tool-host/acceptance-module/api/upstream/authenticated-identity")" = 401
+curl --fail --silent --cookie "$workspace/cookies" "$base/tool-host/acceptance-module/api/upstream/authenticated-identity" > "$workspace/authenticated-tool.json"
+python3 - "$workspace/authenticated-tool.json" <<'CLIENTCONTEXT'
+import json, sys, uuid
+context = json.load(open(sys.argv[1]))
+assert context["toolKey"] == "acceptance-module"
+assert context["siteMode"] == "example"
+assert uuid.UUID(context["userId"]).int != 0
+print("Actual host-issued ticket redeemed once by the independent authenticated Tool.")
+CLIENTCONTEXT

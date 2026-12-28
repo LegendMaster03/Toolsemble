@@ -1,6 +1,6 @@
 using System.Text.Json.Serialization;
 
-namespace Toolsemble.Tools.Hosting;
+namespace Toolsemble.Tools;
 
 /// <summary>
 /// Server-only lifecycle event context. Stable registration keys are authoritative;

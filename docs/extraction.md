@@ -255,12 +255,25 @@ values are rejected and private management responses are not cacheable.
 The existing Site keeps its visual styles and routes while using the shared
 controller, models and browser field behavior.
 
+## Stage 22: reusable Tool-side ticket client
+
+Protocol DTOs, registration identity and wire names now belong to the Tools
+contract package, independently of host-controller registration. The opt-in
+scoped authentication client redeems the established one-use ticket only
+against a configured host origin and exact stable registration/application
+introspection route. It forwards only the bearer ticket, denies redirects,
+does not store cookies, validates contract version and registration scope,
+bounds response size and duration, and shares the redemption result only within the same
+HTTP request. Domain authorization remains Tool-owned. The ordinary
+independent Tool starter still needs no host; package acceptance separately
+opts in and verifies actual host-to-Tool authenticated gateway execution.
+
 ## Remaining extraction boundaries
 
 1. Complete mode presentation and synthetic Development/fallback UI: migrate portable views and static assets into a Razor class library and remove remaining legacy enum projections.
 2. Shared public and editor content controllers are extracted; finish advanced reusable editor presentation and account UI without coupling them to an installation.
 3. Finish portable administrative views and trusted host-policy composition, plus opt-in account-link presentation; keep migration histories, installation policy and Data Protection naming installation-owned.
 4. Tool hosting: reusable endpoint and gateway extraction is complete; standard Tool views, module bootstrap, and optional Development registration management are shared.
-5. Host composition and Tool authoring: extend the tested blank application template with remaining portable account/content presentation and a reusable developer-side authenticated ticket client when required. Existing applications must remain independently deployable.
+5. Host composition and Tool authoring: extend the tested blank application template with remaining portable account/content presentation and the reusable developer-side authenticated ticket client where an existing Tool requires it. Existing applications must remain independently deployable.
 
 Do not move deployment secrets, local content, portfolio assets, production domains, or current site business logic into the framework. Validate each extraction with independent library tests and the Site consumer regression suite before replacing the deployed behavior.

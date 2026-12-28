@@ -1,4 +1,4 @@
-namespace Toolsemble.Tools.Hosting;
+namespace Toolsemble.Tools;
 
 /// <summary>
 /// Browser-visible hosting context for an application Tool. It describes

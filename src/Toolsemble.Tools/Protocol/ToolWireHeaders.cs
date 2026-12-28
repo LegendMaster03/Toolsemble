@@ -1,4 +1,4 @@
-namespace Toolsemble.Tools.Hosting;
+namespace Toolsemble.Tools;
 
 /// <summary>Wire namespace for server-only Tool capabilities and browser bootstrap metadata.
 /// Existing installations can retain a prior prefix without exposing their naming to new hosts.</summary>
