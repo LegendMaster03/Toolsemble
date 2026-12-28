@@ -8,7 +8,7 @@ Toolsemble is an ASP.NET Core application federation framework. The initial extr
 
 | Library | Responsibility |
 | --- | --- |
-| Toolsemble.Core | Stable mode definitions and registry, installed plugin contracts and registration, request timing middleware. |
+| Toolsemble.Core | Stable mode definitions and registry, plugin registration, host bindings, request/preview resolution, route and asset ownership, external resource bindings, Razor view selection, request timing. |
 | Toolsemble.Content | Markdown rendering, installed directive contracts, content input limits and managed-media validation. |
 | Toolsemble.Tools | Independent Tool registration, public routing contract, integration version policy and upstream URL/request bounds. |
 

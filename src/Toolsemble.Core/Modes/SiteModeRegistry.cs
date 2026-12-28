@@ -4,7 +4,7 @@ namespace Toolsemble.Core.Modes;
 /// Immutable registry of normal site modes keyed by stable, deployment-defined identifiers.
 /// The generic overload allows a host to extend the shared definition with local metadata.
 /// </summary>
-public class SiteModeRegistry<TDefinition> where TDefinition : SiteModeDefinition
+public class SiteModeRegistry<TDefinition> : ISiteModeLookup where TDefinition : SiteModeDefinition
 {
     private readonly IReadOnlyDictionary<string, TDefinition> _byId;
 
@@ -44,6 +44,8 @@ public class SiteModeRegistry<TDefinition> where TDefinition : SiteModeDefinitio
 
         return _byId.TryGetValue(id, out definition);
     }
+
+    public bool ContainsMode(string id) => TryGetById(id, out _);
 
     public TDefinition GetById(string id) => TryGetById(id, out var definition)
         ? definition!
