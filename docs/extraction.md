@@ -121,11 +121,23 @@ concrete route. Stable page identity and expected revision are checked during
 edits. The starter supplies neutral forms and a fail-closed ModeEditor policy,
 with no default account, central editor or privileged preview entry point.
 
+## Stage 13: shared human-account lifecycle and starter Identity
+
+Identity owns the generic human login, registration, email confirmation,
+password-change and logout controller base and form contracts. The installation
+retains concrete entities, email addressing, domain account projections, external
+link activation and deletion policy. The blank host has its own empty SQLite
+Identity store and protected normal-mode editor, with optional verified-email
+registration. The initial owner is created only by an explicit local command;
+no default credential is committed or seeded. A generated-app smoke test
+provisions a disposable account, signs in, authors a page, and reads its published
+detail through the normal public content route.
+
 ## Remaining extraction boundaries
 
 1. Complete mode presentation and synthetic Development/fallback UI: migrate portable views and static assets into a Razor class library and remove remaining legacy enum projections.
 2. Shared public and editor content controllers are extracted; finish advanced reusable editor presentation and account UI without coupling them to an installation.
-3. Move shared account-link callback orchestration and account UI into the reusable host; keep installation-owned migration history and Data Protection naming.
+3. Share account-link callback orchestration, account deletion and administration interfaces; keep migration histories, deletion policies and Data Protection naming installation-owned.
 4. Tool hosting: reusable endpoint and gateway extraction is complete; move the standard Tool views, browser bootstrap assets and development registration UI into the shared host presentation.
 5. Host composition and Tool authoring: extend the tested blank application template with the remaining portable account/content presentation and a developer Tool template. Existing applications must remain independently deployable.
 

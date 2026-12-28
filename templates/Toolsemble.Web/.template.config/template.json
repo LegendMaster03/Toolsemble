@@ -17,6 +17,6 @@
     }
   },
   "sources": [
-    { "exclude": ["**/bin/**", "**/obj/**", "**/.template.config/**", "**/TestResults/**", "**/*.user", "Data/*.db", "Data/*.db-*"] }
+    { "exclude": ["**/bin/**", "**/obj/**", "**/.template.config/**", "**/TestResults/**", "**/*.user", "Data/*.db", "Data/*.db-*", "Data/keys/**"] }
   ]
 }

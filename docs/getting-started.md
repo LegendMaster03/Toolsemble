@@ -51,4 +51,12 @@ No mode is automatically selected through cookies or user parameters. Configure 
 - `Controllers/`, `Views/` and `wwwroot/` contain the application's own presentation.
 - `Data/` contains only installation-owned local data. Use a separate database, secret store, and backups for deployment.
 
-The blank host enables no default login or privileged account. If a tool requires authentication, configure the host's account model and authentication scheme before making it available. The source-scoped content editor and media library are included, but return 401 until an installation configures authentication and grants the Editor role for a registered normal mode. The template uses neutral revision forms; the shared account UI and complete administration UI are not yet included. See [extraction status](extraction.md).
+The blank host uses its own empty SQLite Identity database. No user or privileged role assignment is seeded. Public self-registration is disabled until `Accounts:AllowRegistration`, a canonical HTTPS `Accounts:PublicBaseUrl`, `Accounts:SenderDomain` and SMTP host configuration are supplied. Email confirmation is required. The starter has login, account profile, password change and protected editor routes.
+
+For the first installation owner, explicitly provision from a trusted shell after setting `TOOLSEMBLE_OWNER_EMAIL`, `TOOLSEMBLE_OWNER_DISPLAY_NAME` and `TOOLSEMBLE_OWNER_PASSWORD` in your environment:
+
+```sh
+dotnet run --project MyApplication/MyApplication.csproj -- --initialize-owner
+```
+
+The command creates a new confirmed owner only if no owner exists, and does not promote an existing account. Clear the environment variables afterward. It is not exposed as an HTTP endpoint. The starter does not expose trusted administrative or preview authority on public requests. Normal-mode Editor authority inherited from the owner role remains available. In production, sign-in cookies require HTTPS; localhost development can use HTTP. Persist and protect `Data/keys` and the identity database separately, and adopt database migrations when extending the schema. Account linking, deletion policy and complete admin UI are not yet included in the starter. See [extraction status](extraction.md).

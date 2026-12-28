@@ -1,6 +1,5 @@
 using Toolsemble.Content;
 using Toolsemble.Content.Storage;
-using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.Extensions.Options;
 using Toolsemble.Core.Hosting;
@@ -61,22 +60,6 @@ internal static class BlankHostRegistration
             .AddApplicationPart(typeof(ContentMediaController).Assembly);
         services.AddSitePlugins([]);
 
-        // No login UI, external account provider or default credential is created.
-        // A protected application remains unavailable until the consumer adds authentication.
-        services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
-            .AddCookie(options =>
-            {
-                options.Events.OnRedirectToLogin = context =>
-                {
-                    context.Response.StatusCode = StatusCodes.Status401Unauthorized;
-                    return Task.CompletedTask;
-                };
-                options.Events.OnRedirectToAccessDenied = context =>
-                {
-                    context.Response.StatusCode = StatusCodes.Status403Forbidden;
-                    return Task.CompletedTask;
-                };
-            });
         services.AddAuthorization(options => options.AddPolicy("ModeEditor", policy =>
             policy.RequireAuthenticatedUser().AddRequirements(new ModeEditorRequirement())));
         services.AddOptions<ToolProxyOptions>()

@@ -1,0 +1,19 @@
+@model Toolsemble.Identity.AccountProfileViewModel
+@{
+    ViewData["Title"] = "Account";
+    ViewData["Robots"] = "noindex, nofollow";
+}
+<h1>Account</h1>
+@if (TempData["AccountMessage"] is string message) { <p role="status">@message</p> }
+<p>@Model.Email</p>
+<div asp-validation-summary="All" role="alert"></div>
+<form method="post" action="/account">
+    @Html.AntiForgeryToken()
+    <label>Display name <input name="displayName" value="@Model.DisplayName" maxlength="80" required /></label>
+    <button>Save profile</button>
+</form>
+<p><a href="/account/change-password">Change password</a> · <a href="/editor/content">Content editor</a></p>
+<form method="post" action="/account/logout">
+    @Html.AntiForgeryToken()
+    <button>Sign out</button>
+</form>

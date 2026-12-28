@@ -4,3 +4,4 @@ obj/
 appsettings.Local.json
 Data/*.db
 Data/*.db-*
+Data/keys/

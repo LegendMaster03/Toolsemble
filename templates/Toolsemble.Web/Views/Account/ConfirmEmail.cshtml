@@ -1,0 +1,10 @@
+<h1>Email confirmation</h1>
+@if (ViewData["EmailConfirmationSucceeded"] as bool? == true)
+{
+    <p>Your email address has been confirmed.</p>
+}
+else
+{
+    <p>The confirmation link was invalid or expired.</p>
+}
+<p><a href="/account/login">Sign in</a> · <a href="/account/resend-confirmation">Request another link</a></p>

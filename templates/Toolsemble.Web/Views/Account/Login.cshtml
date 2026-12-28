@@ -1,0 +1,20 @@
+@model Toolsemble.Identity.LoginViewModel
+@inject Microsoft.Extensions.Options.IOptions<Toolsemble.Web.Identity.AccountConfirmationOptions> Confirmation
+@{
+    ViewData["Title"] = "Sign in";
+    ViewData["Robots"] = "noindex, nofollow";
+}
+<h1>Sign in</h1>
+<div asp-validation-summary="All" role="alert"></div>
+<form method="post" action="/account/login">
+    @Html.AntiForgeryToken()
+    <input asp-for="ReturnUrl" type="hidden" />
+    <label>Email <input asp-for="Email" autocomplete="username" /></label>
+    <label>Password <input asp-for="Password" autocomplete="current-password" /></label>
+    <label><input asp-for="RememberMe" /> Keep me signed in</label>
+    <button>Sign in</button>
+</form>
+@if (Confirmation.Value.AllowRegistration)
+{
+    <p><a href="/account/register">Create an account</a> · <a href="/account/resend-confirmation">Resend confirmation</a></p>
+}
