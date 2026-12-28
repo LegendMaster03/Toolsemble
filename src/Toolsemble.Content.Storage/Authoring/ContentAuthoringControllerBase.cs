@@ -1,0 +1,414 @@
+using Microsoft.AspNetCore.Http;
+using System.Text;
+using System.Text.Encodings.Web;
+using System.Text.RegularExpressions;
+using Microsoft.AspNetCore.Mvc;
+
+namespace Toolsemble.Content.Storage;
+
+/// <summary>
+/// Shared page authoring workflow for the normal Editor and central Development
+/// surfaces. Concrete controllers supply the authority context; this base keeps
+/// editing and preview behavior consistent without granting cross-mode access.
+/// </summary>
+[ResponseCache(Location = ResponseCacheLocation.None, NoStore = true)]
+public abstract class ContentAuthoringControllerBase : Controller
+{
+    private static readonly Regex DirectiveLinePattern = new(
+        "^[\\t ]*(?<directive>\\{\\{[a-z0-9-]+(?:[\\t ]+[a-z][a-z0-9-]*=\"[^\"\\r\\n]*\")*[\\t ]*\\}\\})[\\t ]*$",
+        RegexOptions.Compiled | RegexOptions.IgnoreCase | RegexOptions.Multiline);
+
+    private readonly IContentAuthoringService _authoringService;
+    private readonly IContentBodyRenderer _bodyRenderer;
+    private readonly IContentPageComposer _pageComposer;
+    private readonly IContentSourceRegistry _sourceRegistry;
+    private readonly IContentAuthoringRequestAccess _requestAccess;
+
+    protected ContentAuthoringControllerBase(
+        IContentAuthoringService authoringService,
+        IContentBodyRenderer bodyRenderer,
+        IContentPageComposer pageComposer,
+        IContentSourceRegistry sourceRegistry,
+        IContentAuthoringRequestAccess requestAccess)
+    {
+        _authoringService = authoringService;
+        _bodyRenderer = bodyRenderer;
+        _pageComposer = pageComposer;
+        _sourceRegistry = sourceRegistry;
+        _requestAccess = requestAccess;
+    }
+
+    protected abstract bool IsCentralAuthoring { get; }
+    protected string RouteBase => IsCentralAuthoring ? "/development/content" : "/editor/content";
+
+    [HttpGet("")]
+    public async Task<IActionResult> Index(CancellationToken cancellationToken)
+    {
+        var sources = GetSources();
+        var sourceModels = await Task.WhenAll(sources.Select(async source => new
+        {
+            Source = source,
+            Model = await _authoringService.GetIndexAsync(source.Key, cancellationToken)
+        }));
+
+        IEnumerable<ContentAuthoringIndexEntryViewModel> entries = sourceModels
+            .SelectMany(sourceModel => sourceModel.Model.Items.Select(item =>
+                new ContentAuthoringIndexEntryViewModel
+                {
+                    Item = item,
+                    SourceKey = sourceModel.Source.Key,
+                    SourceDisplayName = sourceModel.Source.DisplayName,
+                    IsAuthoringSource = string.Equals(
+                        sourceModel.Source.Key,
+                        _authoringService.DefaultSourceKey,
+                        StringComparison.OrdinalIgnoreCase)
+                }));
+
+        string? modeDisplayName = null;
+        if (!IsCentralAuthoring)
+        {
+            modeDisplayName = _requestAccess.ModeDisplayName;
+            entries = entries.Where(entry => _requestAccess.CanEditItem(User, entry.Item));
+        }
+
+        var entryList = entries
+            .OrderBy(entry => entry.Item.Title, StringComparer.OrdinalIgnoreCase)
+            .ThenBy(entry => entry.SourceDisplayName, StringComparer.OrdinalIgnoreCase)
+            .ToList();
+        var selectedSourceKey = sources.FirstOrDefault(source =>
+                string.Equals(source.Key, _authoringService.DefaultSourceKey, StringComparison.OrdinalIgnoreCase))?.Key
+            ?? sources.FirstOrDefault()?.Key
+            ?? _authoringService.DefaultSourceKey;
+
+        return View("~/Views/ContentAuthoring/Index.cshtml", new ContentAuthoringIndexViewModel
+        {
+            Entries = entryList,
+            Items = entryList.Select(entry => entry.Item).ToList(),
+            SelectedSourceKey = selectedSourceKey,
+            AuthoringSourceKey = _authoringService.DefaultSourceKey,
+            Sources = sources.Select(source => new ContentAuthoringSourceOption
+            {
+                Key = source.Key,
+                DisplayName = source.DisplayName
+            }).ToList(),
+            RouteBase = RouteBase,
+            IsCentralAuthoring = IsCentralAuthoring,
+            ModeDisplayName = modeDisplayName
+        });
+    }
+
+    [HttpGet("new")]
+    public IActionResult New()
+    {
+        try
+        {
+            var model = _authoringService.GetNew(ResolveSource(source: null));
+            ConfigureEditModel(model, forceNewMode: true);
+            return View("~/Views/ContentAuthoring/Edit.cshtml", model);
+        }
+        catch (InvalidOperationException)
+        {
+            return BadRequest();
+        }
+    }
+
+    [HttpPost("new")]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> New(
+        ContentAuthoringEditViewModel model,
+        CancellationToken cancellationToken)
+    {
+        model.Document.IsNew = true;
+        try
+        {
+            model.Document.SourceKey = ResolveSource(model.Document.SourceKey);
+            if (!IsCentralAuthoring)
+            {
+                if (!_requestAccess.CanSelectModes(User))
+                {
+                    ContentEditorModePolicy.ForceNewDocumentMode(
+                        model.Document,
+                        RequireActiveModeId());
+                }
+            }
+
+            var created = await _authoringService.CreateAsync(model.Document, cancellationToken);
+            return Redirect(BuildEditUrl(created.Slug, model.Document.SourceKey));
+        }
+        catch (InvalidOperationException ex)
+        {
+            ModelState.AddModelError(string.Empty, ex.Message);
+            ConfigureEditModel(model, forceNewMode: true);
+            return View("~/Views/ContentAuthoring/Edit.cshtml", model);
+        }
+    }
+
+    [HttpGet("{slug}/edit")]
+    public async Task<IActionResult> Edit(
+        string slug,
+        string? source,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            var sourceKey = ResolveSource(source);
+            var model = await _authoringService.GetEditAsync(sourceKey, slug, cancellationToken);
+            if (model is null)
+            {
+                return NotFound();
+            }
+
+            if (!CanEditCurrentModel(model))
+            {
+                return NotFound();
+            }
+
+            ConfigureEditModel(model, forceNewMode: false);
+            return View("~/Views/ContentAuthoring/Edit.cshtml", model);
+        }
+        catch (InvalidOperationException)
+        {
+            return BadRequest();
+        }
+    }
+
+    [HttpPost("{slug}/edit")]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Edit(
+        string slug,
+        ContentAuthoringEditViewModel model,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            model.Document.SourceKey = ResolveSource(model.Document.SourceKey);
+            ContentInputValidator.ValidateKey("Route slug", slug);
+            model.Document.IsNew = false;
+
+            {
+                var current = await _authoringService.GetEditAsync(
+                    model.Document.SourceKey,
+                    slug,
+                    cancellationToken);
+                if (current is null)
+                {
+                    return NotFound();
+                }
+                if (!CanEditCurrentModel(current))
+                {
+                    return NotFound();
+                }
+
+                // Stable identity remains authority-controlled on every editor surface.
+                model.Document.Id = current.Document.Id;
+
+                if (!IsCentralAuthoring && !_requestAccess.CanSelectModes(User))
+                {
+                    // A mode-scoped editor can not use a crafted form post to re-target content
+                    // to another mode. This remains true inside Development whenever a normal
+                    // preview mode is selected.
+                    ContentEditorModePolicy.PreserveExistingDocumentModes(
+                        model.Document,
+                        current.Document);
+                }
+            }
+
+            var saved = await _authoringService.SaveRevisionAsync(model.Document, cancellationToken);
+            return Redirect(BuildEditUrl(saved.Slug, model.Document.SourceKey));
+        }
+        catch (InvalidOperationException ex)
+        {
+            ModelState.AddModelError(string.Empty, ex.Message);
+            ConfigureEditModel(model, forceNewMode: false);
+            return View("~/Views/ContentAuthoring/Edit.cshtml", model);
+        }
+    }
+
+    [HttpPost("preview")]
+    [ValidateAntiForgeryToken]
+    public IActionResult Preview(ContentAuthoringEditViewModel model)
+    {
+        try
+        {
+            model.Document.SourceKey = ResolveSource(model.Document.SourceKey);
+            if (!IsCentralAuthoring)
+            {
+                if (!_requestAccess.CanSelectModes(User))
+                {
+                    ContentEditorModePolicy.ForceNewDocumentMode(
+                        model.Document,
+                        RequireActiveModeId());
+                }
+            }
+
+            var fragments = _pageComposer.Compose(model.Document.BodyFormat, model.Document.Body);
+            var preview = new StringBuilder();
+            foreach (var fragment in fragments)
+            {
+                if (fragment.RenderedHtml is not null)
+                {
+                    preview.Append(fragment.RenderedHtml);
+                    continue;
+                }
+
+                if (fragment.Component is null)
+                {
+                    continue;
+                }
+
+                var component = HtmlEncoder.Default.Encode(fragment.Component.Name);
+                var parameters = fragment.Component.Parameters.Count == 0
+                    ? string.Empty
+                    : " " + string.Join(
+                        " ",
+                        fragment.Component.Parameters.Select(parameter =>
+                            $"{HtmlEncoder.Default.Encode(parameter.Key)}=&quot;{HtmlEncoder.Default.Encode(parameter.Value)}&quot;"));
+                preview.Append(
+                    $"<div class=\"alert alert-secondary content-preview-component\" role=\"note\">" +
+                    $"Page component: <code>{component}{parameters}</code></div>");
+            }
+
+            model.RenderedPreviewHtml = preview.ToString();
+        }
+        catch (Exception ex) when (ex is InvalidOperationException or NotSupportedException)
+        {
+            ModelState.AddModelError(string.Empty, ex.Message);
+        }
+
+        ConfigureEditModel(model, forceNewMode: model.Document.IsNew);
+        return View("~/Views/ContentAuthoring/Edit.cshtml", model);
+    }
+
+    [HttpPost("visual/render")]
+    [ValidateAntiForgeryToken]
+    public IActionResult RenderVisual([FromForm] string? body)
+    {
+        body ??= string.Empty;
+
+        var directives = new List<string>();
+        var protectedMarkdown = DirectiveLinePattern.Replace(body, match =>
+        {
+            var index = directives.Count;
+            directives.Add(match.Groups["directive"].Value);
+            return $"VISUALDIRECTIVEPLACEHOLDER{index}END";
+        });
+
+        var html = _bodyRenderer.Render("markdown", protectedMarkdown);
+        for (var index = 0; index < directives.Count; index++)
+        {
+            var marker = $"VISUALDIRECTIVEPLACEHOLDER{index}END";
+            var directive = HtmlEncoder.Default.Encode(directives[index]);
+            html = html.Replace(
+                $"<p>{marker}</p>",
+                $"<div class=\"content-visual-directive\" contenteditable=\"false\" data-directive=\"{directive}\">{directive}</div>",
+                StringComparison.Ordinal);
+        }
+
+        return Json(new { html });
+    }
+
+    private IReadOnlyList<ContentSourceDefinition> GetSources()
+    {
+        if (IsCentralAuthoring)
+        {
+            return ContentEditorSourcePolicy.GetCentralSources(_sourceRegistry);
+        }
+
+        return ContentEditorSourcePolicy.GetModeEditorSources(
+            _sourceRegistry,
+            _requestAccess.GetScope());
+    }
+
+    private string ResolveSource(string? source)
+    {
+        if (IsCentralAuthoring)
+        {
+            return ContentEditorSourcePolicy.ResolveCentralSourceKey(_sourceRegistry, source);
+        }
+
+        return ContentEditorSourcePolicy.ResolveModeEditorSourceKey(
+            _sourceRegistry,
+            _requestAccess.GetScope(),
+            source);
+    }
+
+    private bool CanEditCurrentModel(ContentAuthoringEditViewModel model)
+    {
+        if (IsCentralAuthoring)
+        {
+            return true;
+        }
+
+        var currentItem = new ContentItem
+        {
+            VisibleInModes = model.Document.VisibleModesSelection.ToList()
+        };
+        return _requestAccess.CanEditItem(User, currentItem);
+    }
+
+    private void ConfigureEditModel(ContentAuthoringEditViewModel model, bool forceNewMode)
+    {
+        _authoringService.PopulateOptions(model);
+        model.RouteBase = RouteBase;
+        model.IsCentralAuthoring = IsCentralAuthoring;
+
+        if (IsCentralAuthoring)
+        {
+            model.AllowModeSelection = true;
+            model.FixedModeDisplayName = null;
+            model.Sources = ContentEditorSourcePolicy.GetCentralSources(_sourceRegistry)
+                .Select(source => new ContentAuthoringSourceOption
+                {
+                    Key = source.Key,
+                    DisplayName = source.DisplayName
+                })
+                .ToList();
+            return;
+        }
+
+        if (_requestAccess.CanSelectModes(User))
+        {
+            model.AllowModeSelection = true;
+            model.FixedModeDisplayName = null;
+            model.Sources = ContentEditorSourcePolicy.GetModeEditorSources(_sourceRegistry, _requestAccess.GetScope())
+                .Select(source => new ContentAuthoringSourceOption
+                {
+                    Key = source.Key,
+                    DisplayName = source.DisplayName
+                })
+                .ToList();
+            return;
+        }
+
+        var activeModeId = RequireActiveModeId();
+        if (forceNewMode)
+        {
+            ContentEditorModePolicy.ForceNewDocumentMode(model.Document, activeModeId);
+        }
+
+        model.AllowModeSelection = false;
+        model.FixedModeDisplayName = _requestAccess.ModeDisplayName ?? activeModeId;
+        model.Modes =
+        [
+            new ContentAuthoringModeOption
+            {
+                Id = activeModeId,
+                DisplayName = model.FixedModeDisplayName
+            }
+        ];
+        model.Sources = ContentEditorSourcePolicy.GetModeEditorSources(_sourceRegistry, _requestAccess.GetScope())
+            .Select(source => new ContentAuthoringSourceOption
+            {
+                Key = source.Key,
+                DisplayName = source.DisplayName
+            })
+            .ToList();
+    }
+
+    private string RequireActiveModeId() =>
+        _requestAccess.GetScope().ActiveModeId
+        ?? throw new InvalidOperationException("Content authoring requires an active normal site mode.");
+
+    private string BuildEditUrl(string slug, string source) =>
+        $"{RouteBase}/{slug}/edit?source={Uri.EscapeDataString(source)}";
+}

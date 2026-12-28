@@ -1,0 +1,49 @@
+@model Toolsemble.Content.ContentAssetAuthoringViewModel
+@{
+    ViewData["Title"] = "Media dependencies";
+    ViewData["Robots"] = "noindex, nofollow";
+    var route = $"{Model.RouteBase}/{Model.Slug}/media";
+}
+<h1>Media dependencies</h1>
+<p><a href="@($"{Model.RouteBase}/{Model.Slug}/edit?source={Uri.EscapeDataString(Model.SourceKey)}")">Back to page</a> · <a href="/editor/media">Media library</a></p>
+@if (TempData["ContentMediaError"] is string error) { <p role="alert">@error</p> }
+@if (TempData["ContentMediaSuccess"] is string success) { <p role="status">@success</p> }
+<form method="get" action="@route">
+    <input type="hidden" name="source" value="@Model.SourceKey" />
+    <label>Search media <input name="q" value="@Model.SearchQuery" /></label>
+    <button>Search</button>
+</form>
+@foreach (var asset in Model.AvailableAssets)
+{
+    <p>@asset.FileName</p>
+    <form method="post" action="@($"{route}/attach")">
+        @Html.AntiForgeryToken()
+        <input type="hidden" name="source" value="@Model.SourceKey" />
+        <input type="hidden" name="assetSource" value="@asset.SourceKey" />
+        <input type="hidden" name="assetKey" value="@asset.AssetKey" />
+        <button>Attach dependency</button>
+    </form>
+}
+<h2>Current dependencies</h2>
+@if (Model.Assets.Count == 0) { <p>No media dependencies.</p> }
+@foreach (var asset in Model.Assets)
+{
+    <section>
+        <h3>@asset.FileName</h3>
+        <p><a href="@($"{route}/{asset.AssetKey}/preview?source={Uri.EscapeDataString(asset.SourceKey)}")">Preview</a></p>
+        <label>Markdown reference <input value="@asset.MarkdownReference" readonly /></label>
+        <form method="post" action="@($"{route}/detach")">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="source" value="@Model.SourceKey" />
+            <input type="hidden" name="assetKey" value="@asset.AssetKey" />
+            <button>Detach</button>
+        </form>
+        <form method="post" enctype="multipart/form-data" action="@($"{route}/{asset.AssetKey}/replace")">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="source" value="@Model.SourceKey" />
+            <input type="hidden" name="assetSource" value="@asset.SourceKey" />
+            <label>Replacement <input type="file" name="file" /></label>
+            <button>Replace</button>
+        </form>
+    </section>
+}

@@ -1,0 +1,53 @@
+@* The server, not hidden inputs, controls the editable source and mode assignment.
+   ExpectedRevisionId is sent for optimistic concurrency; stable identity is checked again on save. *@
+@model Toolsemble.Content.ContentAuthoringEditViewModel
+@{
+    var document = Model.Document;
+    ViewData["Title"] = document.IsNew ? "New content" : "Edit content";
+    ViewData["Robots"] = "noindex, nofollow";
+    var action = document.IsNew ? $"{Model.RouteBase}/new" : $"{Model.RouteBase}/{document.Slug}/edit";
+}
+<h1>@ViewData["Title"]</h1>
+<p><a href="@Model.RouteBase">Back to content</a> · <a href="/editor/media">Media library</a></p>
+@if (!document.IsNew)
+{
+    <p><a href="@($"{Model.RouteBase}/{document.Slug}/media?source={Uri.EscapeDataString(document.SourceKey)}")">Media dependencies</a></p>
+}
+<div asp-validation-summary="All" role="alert"></div>
+<form method="post" action="@action">
+    @Html.AntiForgeryToken()
+    <input asp-for="Document.IsNew" type="hidden" />
+    <input asp-for="Document.SourceKey" type="hidden" />
+    <input asp-for="Document.ExpectedRevisionId" type="hidden" />
+    <label>Stable ID <input asp-for="Document.Id" readonly="@(!document.IsNew)" required /></label>
+    <label>Slug <input asp-for="Document.Slug" required /></label>
+    <label><input asp-for="Document.IsListed" /> Listed</label>
+    <label>Tags <textarea asp-for="Document.TagsText" rows="3"></textarea></label>
+    <p>Visible site mode: @Model.FixedModeDisplayName</p>
+    @foreach (var id in document.VisibleModesSelection)
+    {
+        <input type="hidden" name="Document.VisibleModesSelection" value="@id" />
+    }
+    <input asp-for="Document.VisibleModesText" type="hidden" />
+    <label>Revision metadata (JSON) <textarea asp-for="Document.MetadataJson" rows="10"></textarea></label>
+    <label>Body format <select asp-for="Document.BodyFormat"><option value="markdown">Markdown</option><option value="html">HTML</option></select></label>
+    <label>Body <textarea asp-for="Document.Body" rows="14"></textarea></label>
+    <button type="submit">Save revision</button>
+    <button type="submit" formaction="@($"{Model.RouteBase}/preview")">Preview</button>
+</form>
+@if (Model.RenderedPreviewHtml is not null)
+{
+    <h2>Preview</h2>
+    @* Preview HTML is rendered and sanitized by the shared authoring controller. *@
+    <section>@Html.Raw(Model.RenderedPreviewHtml)</section>
+}
+@if (Model.History.Count > 0)
+{
+    <h2>Revision history</h2>
+    <ul>
+        @foreach (var revision in Model.History)
+        {
+            <li>Revision @revision.RevisionId · @revision.CreatedUtc.ToString("u")</li>
+        }
+    </ul>
+}

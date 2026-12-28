@@ -111,10 +111,20 @@ the installation retains mode-specific navigation, routes and edit authorization
 The blank application uses the shared content registration with an empty local
 SQLite database and neutral article views, without provisioning any editors.
 
+## Stage 12: protected editor and media authoring
+
+Content.Storage owns the shared revision editor, media dependency and library
+controller bases. Concrete routes and authenticated authority remain
+installation-owned. Mode-scoped editors preserve the stored mode assignments;
+central source selection is possible only through a separately authorized
+concrete route. Stable page identity and expected revision are checked during
+edits. The starter supplies neutral forms and a fail-closed ModeEditor policy,
+with no default account, central editor or privileged preview entry point.
+
 ## Remaining extraction boundaries
 
 1. Complete mode presentation and synthetic Development/fallback UI: migrate portable views and static assets into a Razor class library and remove remaining legacy enum projections.
-2. Package portable content controllers and editor views once shared Identity authorization is extracted.
+2. Shared public and editor content controllers are extracted; finish advanced reusable editor presentation and account UI without coupling them to an installation.
 3. Move shared account-link callback orchestration and account UI into the reusable host; keep installation-owned migration history and Data Protection naming.
 4. Tool hosting: reusable endpoint and gateway extraction is complete; move the standard Tool views, browser bootstrap assets and development registration UI into the shared host presentation.
 5. Host composition and Tool authoring: extend the tested blank application template with the remaining portable account/content presentation and a developer Tool template. Existing applications must remain independently deployable.

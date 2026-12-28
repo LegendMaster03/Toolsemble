@@ -4,3 +4,10 @@ header { border-bottom: 1px solid #d9d9d9; padding: 1rem 2rem; }
 header a { margin-right: 1rem; }
 main { max-width: 56rem; margin: 2rem auto; padding: 0 1rem; }
 a { color: #174879; }
+
+/* Neutral form controls; applications can replace the editor visual treatment. */
+form { margin: 1rem 0 1.5rem; }
+label { display: block; margin: 0.75rem 0; }
+textarea, input:not([type="checkbox"]):not([type="hidden"]), select { box-sizing: border-box; max-width: 100%; }
+textarea, input:not([type="checkbox"]):not([type="hidden"]) { display: block; width: 100%; padding: 0.5rem; font: inherit; }
+button { padding: 0.45rem 0.8rem; margin: 0.25rem 0; font: inherit; }

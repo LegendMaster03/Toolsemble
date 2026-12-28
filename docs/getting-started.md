@@ -51,4 +51,4 @@ No mode is automatically selected through cookies or user parameters. Configure 
 - `Controllers/`, `Views/` and `wwwroot/` contain the application's own presentation.
 - `Data/` contains only installation-owned local data. Use a separate database, secret store, and backups for deployment.
 
-The blank host enables no default login or privileged account. If a tool requires authentication, configure the host's account model and authentication scheme before making it available. Shared account UI, content-authoring controller extraction, and complete administration UI are not yet included in the template. See [extraction status](extraction.md).
+The blank host enables no default login or privileged account. If a tool requires authentication, configure the host's account model and authentication scheme before making it available. The source-scoped content editor and media library are included, but return 401 until an installation configures authentication and grants the Editor role for a registered normal mode. The template uses neutral revision forms; the shared account UI and complete administration UI are not yet included. See [extraction status](extraction.md).

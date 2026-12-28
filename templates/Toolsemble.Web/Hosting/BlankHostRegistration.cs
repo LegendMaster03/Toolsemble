@@ -1,6 +1,7 @@
 using Toolsemble.Content;
 using Toolsemble.Content.Storage;
 using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.Extensions.Options;
 using Toolsemble.Core.Hosting;
 using Toolsemble.Core.Modes;
@@ -50,6 +51,12 @@ internal static class BlankHostRegistration
         services.AddScoped<IContentReadScopeAccessor, ConfiguredContentScopeAccessor>();
         services.AddToolsembleContentPublication(new ConfiguredContentSourceRegistry(configuration,
             contentRootPath));
+        services.AddScoped<IContentAuthoringRequestAccess, ContentEditorRequestAccess>();
+        services.AddScoped<IContentAuthoringService>(provider =>
+            new RevisionAuthoringService(provider.GetRequiredService<IContentSourceRegistry>(),
+                provider.GetRequiredService<IReadOnlyList<SiteModeDefinition>>()));
+        services.AddSingleton<IContentPageComposer, ContentPageComposer>();
+        services.AddSingleton<IAuthorizationHandler, ModeEditorAuthorizationHandler>();
         services.AddControllersWithViews().AddToolsembleToolEndpoints()
             .AddApplicationPart(typeof(ContentMediaController).Assembly);
         services.AddSitePlugins([]);
@@ -70,7 +77,8 @@ internal static class BlankHostRegistration
                     return Task.CompletedTask;
                 };
             });
-        services.AddAuthorization();
+        services.AddAuthorization(options => options.AddPolicy("ModeEditor", policy =>
+            policy.RequireAuthenticatedUser().AddRequirements(new ModeEditorRequirement())));
         services.AddOptions<ToolProxyOptions>()
             .Bind(configuration.GetSection(ToolProxyOptions.SectionName))
             .Validate(options => options.MaxRequestBodyBytes > 0 && options.RequestTimeout > TimeSpan.Zero)

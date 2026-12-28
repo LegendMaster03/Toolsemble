@@ -42,4 +42,6 @@ curl --fail --silent "$base/tools" | grep -F 'No tools are currently available.'
 curl --fail --silent "$base/articles" | grep -F 'No articles are currently available.'
 test "$(curl --silent --output /dev/null --write-out '%{http_code}' "$base/articles/unknown")" = 404
 test "$(curl --silent --output /dev/null --write-out '%{http_code}' "$base/tool-host/registrations/internal/api/upstream")" = 404
+test "$(curl --silent --output /dev/null --write-out '%{http_code}' "$base/editor/content")" = 401
+test "$(curl --silent --output /dev/null --write-out '%{http_code}' "$base/editor/media")" = 401
 echo "Blank application template passed HTTP smoke checks."
