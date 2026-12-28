@@ -160,4 +160,14 @@ test "$(curl --silent --output "$workspace/editor-response" --write-out '%{http_
     --data-urlencode "Document.BodyFormat=markdown" --data-urlencode "Document.Body=# Accepted" \
     "$base/editor/content/new")" = 302
 curl --fail --silent "$base/articles/acceptance" | grep -F 'Acceptance article'
+# Owner deletion remains blocked even with the correct password.
+curl --fail --silent --cookie "$workspace/cookies" --cookie-jar "$workspace/cookies" \
+    "$base/account/delete" > "$workspace/delete.html"
+delete_token="$(token "$workspace/delete.html")"
+test "$(curl --silent --output "$workspace/delete-response" --write-out '%{http_code}' \
+    --cookie "$workspace/cookies" --cookie-jar "$workspace/cookies" \
+    --data-urlencode "__RequestVerificationToken=$delete_token" \
+    --data-urlencode "Password=$test_password" "$base/account/delete")" = 200
+grep -F 'Owner accounts can not be deleted through the UI' "$workspace/delete-response"
+curl --fail --silent --cookie "$workspace/cookies" "$base/account" | grep -F 'acceptance@example.invalid'
 echo "Blank application, authenticated editor and publication passed HTTP smoke checks ($mode)."

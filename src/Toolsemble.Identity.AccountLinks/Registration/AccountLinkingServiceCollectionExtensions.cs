@@ -36,6 +36,7 @@ public static class AccountLinkingServiceCollectionExtensions
     {
         services.AddAccountLinking(names);
         services.TryAddScoped<AccountLinkWorkflow<TUser, TActivation, TContext>>();
+        services.TryAddEnumerable(ServiceDescriptor.Scoped<IAccountDeletionCleanup<TUser>, AccountLinkDeletionCleanup<TUser, TActivation, TContext>>());
         return services;
     }
 

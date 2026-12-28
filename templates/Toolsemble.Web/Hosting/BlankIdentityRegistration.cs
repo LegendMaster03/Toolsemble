@@ -34,6 +34,7 @@ internal static class BlankIdentityRegistration
         .AddDefaultTokenProviders()
         .AddSignInManager<InteractiveAccountSignInManager<TemplateAccount>>()
         .AddClaimsPrincipalFactory<FrameworkAccountClaimsPrincipalFactory<TemplateAccount>>();
+        services.AddFrameworkAccountDeletion<TemplateAccount, TemplateIdentityDbContext>();
         services.Configure<DataProtectionTokenProviderOptions>(options => options.TokenLifespan = TimeSpan.FromHours(24));
         services.Configure<SecurityStampValidatorOptions>(options => options.ValidationInterval = TimeSpan.Zero);
         services.ConfigureApplicationCookie(options =>

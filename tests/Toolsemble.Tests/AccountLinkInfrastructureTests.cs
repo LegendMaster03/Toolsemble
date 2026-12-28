@@ -142,6 +142,70 @@ public sealed class AccountLinkInfrastructureTests
         Assert.Null(await users.GetAuthenticationTokenAsync(user, "example", names.ExternalDisplayName));
     }
 
+    [Fact]
+    public async Task DeletionProtectsOwnersAndFinalAdministratorAndClearsOptionalLinks()
+    {
+        await using var connection = new SqliteConnection("Data Source=:memory:");
+        await connection.OpenAsync();
+        var services = new ServiceCollection();
+        services.AddLogging();
+        services.AddDbContext<ExampleDb>(options => options.UseSqlite(connection));
+        services.AddIdentity<ExampleUser, IdentityRole<Guid>>().AddEntityFrameworkStores<ExampleDb>();
+        services.AddFrameworkAccountDeletion<ExampleUser, ExampleDb>();
+        services.AddAccountLinkWorkflow<ExampleUser, ExampleActivation, ExampleDb>();
+        await using var container = services.BuildServiceProvider();
+        await using var scope = container.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<ExampleDb>();
+        await db.Database.EnsureCreatedAsync();
+        var users = scope.ServiceProvider.GetRequiredService<UserManager<ExampleUser>>();
+        var roles = scope.ServiceProvider.GetRequiredService<RoleManager<IdentityRole<Guid>>>();
+        var deletion = scope.ServiceProvider.GetRequiredService<FrameworkAccountDeletionService<ExampleUser, ExampleDb>>();
+        const string password = "Correct-password-123!";
+        var administrator = new ExampleUser { Id = Guid.NewGuid(), UserName = "admin@example.invalid", Email = "admin@example.invalid", DisplayName = "Admin" };
+        var owner = new ExampleUser { Id = Guid.NewGuid(), UserName = "owner@example.invalid", Email = "owner@example.invalid", DisplayName = "Owner" };
+        var member = new ExampleUser { Id = Guid.NewGuid(), UserName = "member@example.invalid", Email = "member@example.invalid", DisplayName = "Member",
+            PhoneNumber = "5550100", EmailConfirmed = true, PhoneNumberConfirmed = true };
+        foreach (var account in new[] { administrator, owner, member })
+            Assert.True((await users.CreateAsync(account, password)).Succeeded);
+        Assert.True((await roles.CreateAsync(new IdentityRole<Guid>(FrameworkAccountRoles.Admin))).Succeeded);
+        Assert.True((await roles.CreateAsync(new IdentityRole<Guid>(FrameworkAccountRoles.Owner))).Succeeded);
+        Assert.True((await users.AddToRoleAsync(administrator, FrameworkAccountRoles.Admin)).Succeeded);
+        Assert.Equal(AccountDeletionOutcomeKind.InvalidPassword, (await deletion.DeleteAsync(member, "not-the-password")).Kind);
+        Assert.Contains("final active administrator", (await deletion.DeleteAsync(administrator, password)).Message!);
+        Assert.True((await users.AddToRoleAsync(owner, FrameworkAccountRoles.Owner)).Succeeded);
+        Assert.Contains("Owner accounts", (await deletion.DeleteAsync(owner, password)).Message!);
+        Assert.Equal(AccountDeletionOutcomeKind.Completed, (await deletion.DeleteAsync(administrator, password)).Kind);
+
+        Assert.True((await users.AddLoginAsync(member, new UserLoginInfo("example", "external-member", "Example"))).Succeeded);
+        Assert.True((await users.SetAuthenticationTokenAsync(member, "retired-provider", "nonce:retired", "sensitive-token")).Succeeded);
+        db.Activations.Add(new ExampleActivation { UserId = member.Id, ModeId = "library", ProviderId = "example", ResourceId = "resource" });
+        await db.SaveChangesAsync();
+        var memberId = member.Id;
+        var previousStamp = member.SecurityStamp;
+
+        Assert.Equal(AccountDeletionOutcomeKind.Forbidden, (await deletion.DeleteAdministrativelyAsync(member, owner)).Kind);
+        Assert.Equal(AccountDeletionOutcomeKind.Forbidden, (await deletion.DeleteAdministrativelyAsync(member, member)).Kind);
+        Assert.Equal(AccountDeletionOutcomeKind.Forbidden, (await deletion.DeleteAdministrativelyAsync(owner, owner)).Kind);
+        // Admin deletion must perform the same cleanup as self-service.
+        Assert.Equal(AccountDeletionOutcomeKind.Completed, (await deletion.DeleteAdministrativelyAsync(owner, member)).Kind);
+        db.ChangeTracker.Clear();
+        var tombstone = await users.FindByIdAsync(memberId.ToString());
+        Assert.NotNull(tombstone);
+        Assert.NotNull(tombstone.DeletedAt);
+        Assert.Equal($"deleted-{memberId:N}@deleted.invalid", tombstone.Email);
+        Assert.Equal("Deleted account", tombstone.DisplayName);
+        Assert.Null(tombstone.PhoneNumber);
+        Assert.Null(tombstone.PasswordHash);
+        Assert.False(tombstone.EmailConfirmed);
+        Assert.NotEqual(previousStamp, tombstone.SecurityStamp);
+        Assert.Empty(await users.GetLoginsAsync(tombstone));
+        Assert.Empty(await db.UserTokens.Where(t => t.UserId == memberId).ToListAsync());
+        Assert.Empty(await db.Activations.Where(a => a.UserId == memberId).ToListAsync());
+        Assert.Null(await users.FindByEmailAsync("member@example.invalid"));
+        Assert.True((await users.CreateAsync(new ExampleUser { Id = Guid.NewGuid(), UserName = "member@example.invalid", Email = "member@example.invalid", DisplayName = "New Member" }, password)).Succeeded);
+        Assert.Equal(AccountDeletionOutcomeKind.InvalidAccount, (await deletion.DeleteAsync(tombstone, password)).Kind);
+    }
+
     private sealed class ExampleProvider(AccountLinkWireNames names) : IAccountLinkProvider
     {
         public AccountLinkProviderDescriptor Descriptor { get; } = new("example", "Example", "ExampleAuth", AccountLinkProtocol.OAuth);

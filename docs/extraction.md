@@ -156,11 +156,30 @@ installations opt into the workflow. The framework verifies the complete link
 lifecycle using disposable SQLite Identity and a test provider, without calling
 an external authentication service.
 
+## Stage 15: shared account deletion and administrator availability
+
+Identity supplies optional self-service deletion routes and a transactional
+tombstone service. Password confirmation is mandatory for self-service; the
+administrative entry point requires an active persisted administrator and an
+explicit trusted host policy. Both reject Owner deletion and losing the final
+usable administrator. The service retains a stable historical account ID,
+clears login credentials and all Identity tokens (even those of retired
+providers), anonymizes account fields, and invalidates security stamps. The
+optional account-link package contributes per-mode activation cleanup in the
+same transaction. Host-specific historical relationships remain installation
+owned; the same context and transaction are required for cleanup hooks.
+
+The blank template now exposes password-confirmed account deletion and blocks
+deletion of its provisioned Owner. Existing Site self-service and administrative
+routes use the same framework service. The shared administrator-availability
+guard also replaces duplicate checks for locking and role removal; those other
+administrative operations and UI remain host-owned.
+
 ## Remaining extraction boundaries
 
 1. Complete mode presentation and synthetic Development/fallback UI: migrate portable views and static assets into a Razor class library and remove remaining legacy enum projections.
 2. Shared public and editor content controllers are extracted; finish advanced reusable editor presentation and account UI without coupling them to an installation.
-3. Share account deletion and administration interfaces and portable opt-in account-link presentation; keep migration histories, installation policy and Data Protection naming installation-owned.
+3. Finish reusable administrative controls and portable opt-in account-link presentation; keep migration histories, installation policy and Data Protection naming installation-owned.
 4. Tool hosting: reusable endpoint and gateway extraction is complete; move the standard Tool views, browser bootstrap assets and development registration UI into the shared host presentation.
 5. Host composition and Tool authoring: extend the tested blank application template with the remaining portable account/content presentation and a developer Tool template. Existing applications must remain independently deployable.
 

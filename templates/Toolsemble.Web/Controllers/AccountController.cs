@@ -14,8 +14,9 @@ namespace Toolsemble.Web.Controllers;
 [Route("account")]
 public sealed class AccountController(UserManager<TemplateAccount> users, SignInManager<TemplateAccount> signIn,
     IAccountEmailSender sender, IOptions<AccountConfirmationOptions> confirmation,
-    IOptions<AccountEmailOptions> email, ILogger<AccountController> logger)
-    : FrameworkAccountControllerBase<TemplateAccount>(users, signIn, logger)
+    IOptions<AccountEmailOptions> email, FrameworkAccountDeletionService<TemplateAccount, TemplateIdentityDbContext> deletion,
+    ILogger<AccountController> logger)
+    : FrameworkAccountDeletionControllerBase<TemplateAccount, TemplateIdentityDbContext>(users, signIn, deletion, logger)
 {
     protected override bool ConfirmationAvailable =>
         confirmation.Value.TryGetOrigin(out _) && !string.IsNullOrWhiteSpace(email.Value.SmtpHost);
