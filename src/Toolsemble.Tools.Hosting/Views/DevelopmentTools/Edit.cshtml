@@ -1,0 +1,60 @@
+@model ToolRegistrationEditViewModel
+@{
+    ViewData["Title"] = Model.Id.HasValue ? "Edit Tool Registration" : "Register Tool";
+    ViewData["Robots"] = "noindex,nofollow";
+    Layout = "_Layout";
+    var selectedModes = Model.Modes.ToHashSet(StringComparer.Ordinal);
+}
+<h1>@(Model.Id.HasValue ? "Edit registration" : "Register capability")</h1>
+<p>Configure an independently deployed application or backend service.</p>
+<form asp-action="Save" method="post">
+    <input asp-for="Id" type="hidden" />
+    <div asp-validation-summary="All" role="alert"></div>
+    <label asp-for="DisplayName">Display/admin name</label>
+    <input asp-for="DisplayName" />
+    <label asp-for="Kind">Registration kind</label>
+    <select asp-for="Kind" asp-items="Html.GetEnumSelectList<ToolKind>()" id="tool-kind" data-service-value="@((int)ToolKind.Service)"></select>
+    <label asp-for="Key">Stable registration key</label>
+    <input asp-for="Key" readonly="@(Model.Id.HasValue)" />
+    <p>The key identifies the capability and can not change after creation.</p>
+    <div class="application-field">
+        <label asp-for="Slug">Public application slug</label><input asp-for="Slug" />
+    </div>
+    <label asp-for="Description">Description</label>
+    <textarea asp-for="Description" rows="3"></textarea>
+    <div class="application-field">
+        <label asp-for="IntegrationType">Hosting type</label>
+        <select asp-for="IntegrationType" asp-items="Html.GetEnumSelectList<ToolIntegrationType>()"></select>
+        <label asp-for="IntegrationContractVersion">Embedded Module contract version</label>
+        <input asp-for="IntegrationContractVersion" type="number" min="1" />
+        <p>Embedded Modules require version @ToolIntegrationContractVersions.EmbeddedModuleCurrent.</p>
+    </div>
+    <label asp-for="UpstreamBaseUrl">Upstream base URL</label>
+    <input asp-for="UpstreamBaseUrl" placeholder="http://tool-service:8080" />
+    <div class="application-field">
+        <label asp-for="FrontendEntryPoint">Frontend entry point</label>
+        <input asp-for="FrontendEntryPoint" placeholder="/module/entry.js" />
+    </div>
+    <label asp-for="HealthPath">Health path</label>
+    <input asp-for="HealthPath" placeholder="/health" />
+    <label asp-for="DelegationTargetsText">Delegation targets (registration keys)</label>
+    <textarea asp-for="DelegationTargetsText" rows="3"></textarea>
+    <p>No delegation targets are authorized by default.</p>
+    <p class="service-field" hidden>Headless services have no public route or browser frontend.</p>
+    <fieldset>
+        <legend>Available site modes</legend>
+        @foreach (var mode in Model.ModeOptions)
+        {
+            <label><input type="checkbox" name="Modes" value="@mode.Id" checked="@selectedModes.Contains(mode.Id)" /> @mode.DisplayName</label>
+        }
+    </fieldset>
+    <div class="application-field">
+        <label asp-for="ReleaseAudience">Release audience</label>
+        <select asp-for="ReleaseAudience" asp-items="Html.GetEnumSelectList<ToolReleaseAudience>()" id="tool-release-audience" data-public-value="@((int)ToolReleaseAudience.Public)"></select>
+        <label><input asp-for="AllowAnonymous" id="tool-allow-anonymous" /> Allow anonymous application use</label>
+    </div>
+    <label><input asp-for="Enabled" /> Enable registration</label>
+    <button type="submit">Save registration</button>
+    <a asp-action="Index">Cancel</a>
+</form>
+<script src="~/_content/Toolsemble.Tools.Hosting/js/tool-registration-editor.js" asp-append-version="true"></script>

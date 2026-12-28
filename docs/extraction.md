@@ -241,12 +241,26 @@ an accessible recovery message. Unconfigured registrations render a status
 without attempting an import. The host explicitly allows the hosting package's
 static assets in its normal-mode ownership policy.
 
+## Stage 21: opt-in Tool registration management
+
+The Tools.Hosting library supplies an abstract Development registration
+controller, edit and list models, neutral fallback views, and the shared
+registration form script. Installation-owned mode definitions, trusted
+DevAccess policy, registry, upstream policy and health checks remain the
+authority. Hosts opt in by creating a concrete route; the blank application
+does not expose privileged management even when an Owner is provisioned.
+Stable keys, mode validation, release audience restrictions, explicit
+anti-forgery validation and upstream restrictions are retained. Invalid enum
+values are rejected and private management responses are not cacheable.
+The existing Site keeps its visual styles and routes while using the shared
+controller, models and browser field behavior.
+
 ## Remaining extraction boundaries
 
 1. Complete mode presentation and synthetic Development/fallback UI: migrate portable views and static assets into a Razor class library and remove remaining legacy enum projections.
 2. Shared public and editor content controllers are extracted; finish advanced reusable editor presentation and account UI without coupling them to an installation.
 3. Finish portable administrative views and trusted host-policy composition, plus opt-in account-link presentation; keep migration histories, installation policy and Data Protection naming installation-owned.
-4. Tool hosting: reusable endpoint and gateway extraction is complete; standard Tool views and module bootstrap are shared; extract development registration presentation next.
+4. Tool hosting: reusable endpoint and gateway extraction is complete; standard Tool views, module bootstrap, and optional Development registration management are shared.
 5. Host composition and Tool authoring: extend the tested blank application template with remaining portable account/content presentation and a reusable developer-side authenticated ticket client when required. Existing applications must remain independently deployable.
 
 Do not move deployment secrets, local content, portfolio assets, production domains, or current site business logic into the framework. Validate each extraction with independent library tests and the Site consumer regression suite before replacing the deployed behavior.

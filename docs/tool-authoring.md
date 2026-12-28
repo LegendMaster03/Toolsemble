@@ -104,3 +104,26 @@ after importing. The host's static asset middleware must serve
 `/_content/Toolsemble.Tools.Hosting/js/embedded-tool-loader.js`. If the host
 uses `ModeRouteOwnership`, explicitly designate `Toolsemble.Tools.Hosting`
 as a shared asset package. This does not grant access to any Tool routes.
+
+
+### Opt-in development registration management
+
+A host can register a concrete controller deriving from
+`FrameworkDevelopmentToolsControllerBase`, normally named
+`DevelopmentToolsController`, and give it an explicit route prefix. Supply
+the installation's registered normal modes from the `NormalModes` property.
+The shared controller consumes the existing `IToolRegistry`,
+`IToolHealthService`, `IToolUpstreamPolicy` and `FrameworkToolAccessPolicy`.
+It inherits the `DevAccess` authorization policy and does not register or
+relax that policy. The host must require authenticated Dev authority **and**
+trusted ingress, just as for all other Development controls. The blank
+template deliberately registers no such route or trusted policy.
+
+The neutral library views are under `Views/DevelopmentTools`. Hosts can
+override them with their own presentation while retaining the shared view
+models and endpoint contracts. The browser asset
+`/_content/Toolsemble.Tools.Hosting/js/tool-registration-editor.js` only
+controls form visibility; the server normalizes and validates all changes.
+Package acceptance first checks that the generated blank host has no
+management routes, then compiles a disposable, loopback-only opt-in fixture
+and verifies authorized registration creation and removal.

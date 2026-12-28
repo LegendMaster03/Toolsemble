@@ -135,6 +135,7 @@ test "$(curl --silent --output /dev/null --write-out '%{http_code}' "$base/tool-
 test "$(curl --silent --output /dev/null --write-out '%{http_code}' "$base/account/register")" = 404
 # Registering Identity alone must not discover privileged controller routes.
 test "$(curl --silent --output /dev/null --write-out '%{http_code}' "$base/admin/accounts")" = 404
+test "$(curl --silent --output /dev/null --write-out '%{http_code}' "$base/development/tools")" = 404
 test "$(curl --silent --output /dev/null --write-out '%{http_code}' "$base/editor/content")" = 302
 stop_host
 
@@ -160,6 +161,7 @@ test "$(curl --silent --output "$workspace/login-response" --write-out '%{http_c
     --data-urlencode "ReturnUrl=/account" "$base/account/login")" = 302
 curl --fail --silent --cookie "$workspace/cookies" "$base/account" | grep -F 'acceptance@example.invalid'
 test "$(curl --silent --cookie "$workspace/cookies" --output /dev/null --write-out '%{http_code}' "$base/admin/accounts")" = 404
+test "$(curl --silent --cookie "$workspace/cookies" --output /dev/null --write-out '%{http_code}' "$base/development/tools")" = 404
 curl --fail --silent --cookie "$workspace/cookies" "$base/editor/content" | grep -F 'No editable content is available.'
 curl --fail --silent --cookie "$workspace/cookies" --cookie-jar "$workspace/cookies" "$base/editor/content/new" > "$workspace/editor.html"
 grep -F 'metadata-standard-tab' "$workspace/editor.html"
@@ -281,3 +283,49 @@ if [[ "${TOOLSEMBLE_VERIFY_BROWSER:-0}" == 1 ]]; then
     echo "Independent Tool browser module executed in both integration modes; failed embedded import recovered."
 fi
 echo "Blank application, authenticated editor and publication passed HTTP smoke checks ($mode)."
+# With a separate compile of the generated app, explicitly opt in to the
+# reusable registration controller. Nothing from this fixture is packaged.
+stop_host
+cp "$root/scripts/fixtures/DevelopmentToolsAcceptance.cs" "$workspace/application/Controllers/"
+python3 - "$workspace/application/Program.cs" <<'FIXTURE'
+from pathlib import Path
+import sys
+path = Path(sys.argv[1])
+source = path.read_text()
+anchor = "var app = builder.Build();"
+assert anchor in source
+path.write_text(source.replace(anchor,
+    "Toolsemble.Acceptance.DevelopmentToolsAcceptance.AddTrustedLoopbackFixture(builder.Services);\n" + anchor))
+FIXTURE
+dotnet publish "$project" --configuration Release --no-restore \
+    -m:1 -p:UseSharedCompilation=false --output "$workspace/published"
+start_host
+test "$(curl --silent --output /dev/null --write-out '%{http_code}' "$base/development/tools/new")" = 302
+curl --fail --silent --cookie "$workspace/cookies" --cookie-jar "$workspace/cookies" "$base/development/tools/new" > "$workspace/registration.html"
+grep -F 'Register capability' "$workspace/registration.html"
+grep -F 'tool-registration-editor.js' "$workspace/registration.html"
+curl --fail --silent "$base/_content/Toolsemble.Tools.Hosting/js/tool-registration-editor.js" | grep -F 'kind.dataset.serviceValue'
+registration_token="$(token "$workspace/registration.html")"
+# A real Dev submission still needs a valid antiforgery token.
+test "$(curl --silent --cookie "$workspace/cookies" --output /dev/null --write-out '%{http_code}' --data 'Key=forged' "$base/development/tools/save")" = 400
+registration_form=(--data-urlencode "__RequestVerificationToken=$registration_token"
+    --data-urlencode 'Key=acceptance-registration' --data-urlencode 'Slug=acceptance-registration'
+    --data-urlencode 'DisplayName=Registered via portable UI' --data-urlencode 'Kind=0'
+    --data-urlencode 'IntegrationType=0' --data-urlencode 'IntegrationContractVersion=2'
+    --data-urlencode 'Modes=example' --data-urlencode 'ReleaseAudience=2'
+    --data-urlencode 'AllowAnonymous=true' --data-urlencode 'Enabled=false')
+test "$(curl --silent --cookie "$workspace/cookies" --output "$workspace/registration-response" --write-out '%{http_code}' "${registration_form[@]}" "$base/development/tools/save")" = 302
+curl --fail --silent --cookie "$workspace/cookies" "$base/development/tools" | grep -F 'Registered via portable UI'
+registration_id="$(python3 - "$workspace/published/Data/tool-registry.json" <<'FIND'
+import json, sys
+rows = json.load(open(sys.argv[1]))
+item = next(x for x in rows if x["key"] == "acceptance-registration")
+assert item["enabled"] is False
+assert item["modes"] == ["example"]
+print(item["id"])
+FIND
+)"
+curl --fail --silent --cookie "$workspace/cookies" "$base/development/tools/$registration_id" | grep -F 'acceptance-registration'
+test "$(curl --silent --cookie "$workspace/cookies" --output /dev/null --write-out '%{http_code}' --data-urlencode "__RequestVerificationToken=$registration_token" "$base/development/tools/$registration_id/delete")" = 302
+test "$(curl --silent --cookie "$workspace/cookies" --output /dev/null --write-out '%{http_code}' "$base/development/tools/$registration_id")" = 404
+echo "Explicitly opted-in trusted registration administration created and removed a disposable Tool."

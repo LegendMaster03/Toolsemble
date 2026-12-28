@@ -1,0 +1,53 @@
+@* Optional management surface. A concrete controller and trusted DevAccess
+   policy must be provided by the host; merely installing the library creates no route. *@
+@model IReadOnlyList<DevelopmentToolListItemViewModel>
+@{
+    ViewData["Title"] = "Tool Hosting";
+    ViewData["Robots"] = "noindex,nofollow";
+    Layout = "_Layout";
+}
+<h1>Tool Hosting</h1>
+<p><a asp-action="Create">Register capability</a></p>
+@if (TempData["DevelopmentToolMessage"] is string message)
+{
+    <p role="status">@message</p>
+}
+@if (Model.Count == 0)
+{
+    <p>No Tool capabilities are registered.</p>
+}
+@foreach (var item in Model)
+{
+    var tool = item.Tool;
+    var contractError = ToolIntegrationContractPolicy.GetUnsupportedReason(tool);
+    <section>
+        <h2>@tool.DisplayName</h2>
+        <p>Key: <code>@tool.Key</code> · @tool.Kind · @(tool.Enabled ? "Enabled" : "Disabled")</p>
+        @if (!string.IsNullOrWhiteSpace(tool.Description))
+        {
+            <p>@tool.Description</p>
+        }
+        @if (contractError is not null)
+        {
+            <p role="alert">@contractError</p>
+        }
+        <dl>
+            <dt>Modes</dt><dd>@string.Join(", ", item.ModeLabels)</dd>
+            <dt>Upstream</dt><dd>@(tool.UpstreamBaseUrl ?? "Not configured")</dd>
+            <dt>Health</dt><dd>@item.Health.Status — @item.Health.Detail</dd>
+            @if (tool.Kind == ToolKind.Application)
+            {
+                <dt>Release audience</dt><dd>@tool.ReleaseAudience</dd>
+                <dt>Public route</dt><dd>@(ToolPublicRoute.CanBuild(tool) ? ToolPublicRoute.GetPath(tool) : "Not configured")</dd>
+            }
+        </dl>
+        <a asp-action="Edit" asp-route-id="@tool.Id">Edit</a>
+        @if (tool.Enabled && contractError is null && tool.Kind == ToolKind.Application && ToolPublicRoute.CanBuild(tool))
+        {
+            <a href="@ToolPublicRoute.GetPath(tool)">Open public route</a>
+        }
+        <form asp-action="Delete" asp-route-id="@tool.Id" method="post" onsubmit="return confirm('Remove this Tool registration?');">
+            <button type="submit">Remove</button>
+        </form>
+    </section>
+}
