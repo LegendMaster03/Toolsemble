@@ -17,7 +17,7 @@ Toolsemble is a reusable ASP.NET Core application framework for independently ho
 Dependency direction is from host/application to libraries, never from a library to a consumer. Keep the distinction between stable transport contracts and implementations.
 
 - **Core:** normal mode registration, hostname resolution, route ownership, preview authority, plugin manifests and timing.
-- **Identity:** account, authorization, deletion, administrator-availability and persistence primitives. Optional **Identity.AccountLinks** owns provider adapters, protected wire names and the optional link activation workflow; it does not decide which providers an installation enables.
+- **Identity:** account, authorization, deletion, optional privileged account operations and persistence primitives. Optional **Identity.AccountLinks** owns provider adapters, protected wire names and the optional link activation workflow; it does not decide which providers an installation enables.
 - **Content:** metadata, rendering, visibility contracts and validation. **Content.Storage** implements relational content sources and revision authoring.
 - **Tools:** stable registration, contract version and upstream routing interfaces. **Tools.Storage** implements JSON and relational registries; it can be used without hosting. **Tools.Hosting** implements server transport, ticket stores, access policy and MVC endpoints.
 - **Application template:** composes a blank host with shell views, no mode or tool registration, no authored content, no default accounts, and no trusted preview. The starter uses an empty local content database and the shared public publication routes. It includes source-scoped content/media authoring, ASP.NET Identity login and opt-in verified-email registration, but no seeded account or public trusted administrative authority. Password-confirmed deletion is available, with Owner and final-administrator protections. Opt-in account-link presentation, complete admin UI and advanced editor presentation remain incomplete. Those remain future extraction boundaries.
@@ -32,7 +32,7 @@ The library names are not application modes. Do not create a separate library fo
 4. The proxy removes browser credentials and reserved capability headers. A server-side ticket can be added after authentication and is never returned to the browser.
 5. The backend redeems the ticket once against the stable registration key. Delegation resolves a separate bounded capability and rechecks target access.
 
-A service registration does not automatically get a browser route. A host that exposes a specific headless service must explicitly register its reviewed route and use the protected gateway base. Similarly, a preview cookie, a tool slug, or a domain-specific role is not itself authorization.
+A service registration does not automatically get a browser route. Administrative operations require the host to authorize trusted access before invoking the shared service; raw role assignments alone are not trusted ingress. A host that exposes a specific headless service must explicitly register its reviewed route and use the protected gateway base. Similarly, a preview cookie, a tool slug, or a domain-specific role is not itself authorization.
 
 ## Source conventions
 

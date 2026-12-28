@@ -175,11 +175,29 @@ routes use the same framework service. The shared administrator-availability
 guard also replaces duplicate checks for locking and role removal; those other
 administrative operations and UI remain host-owned.
 
+## Stage 16: reusable privileged account operations
+
+Identity now provides an opt-in administration service for global and scoped
+role assignments, account lock/unlock and session invalidation. It requires a
+host-enforced trusted administration policy and independently checks the
+persisted acting account, role hierarchy, registered mode scope and scoped role
+policy. Owner remains nonassignable, and Owner-managed roles and targets are
+protected. Global role changes and session invalidation are transactional;
+role removal, locking and deletion share serializable final-administrator
+protection. The service reports an explicit navigation/session action so the
+host can refresh the current account's cookie or redirect appropriately.
+
+The existing Site retains its authorized routes, account list/detail view models,
+mode presentation, and legacy role policy contributions. No public administrative
+route or implicit trusted preview is enabled in the blank template. Applications
+opt in by registering the administration service, scoped role store and normal
+mode registry, and by explicitly configuring their trusted authorization.
+
 ## Remaining extraction boundaries
 
 1. Complete mode presentation and synthetic Development/fallback UI: migrate portable views and static assets into a Razor class library and remove remaining legacy enum projections.
 2. Shared public and editor content controllers are extracted; finish advanced reusable editor presentation and account UI without coupling them to an installation.
-3. Finish reusable administrative controls and portable opt-in account-link presentation; keep migration histories, installation policy and Data Protection naming installation-owned.
+3. Finish portable administrative views and trusted host-policy composition, plus opt-in account-link presentation; keep migration histories, installation policy and Data Protection naming installation-owned.
 4. Tool hosting: reusable endpoint and gateway extraction is complete; move the standard Tool views, browser bootstrap assets and development registration UI into the shared host presentation.
 5. Host composition and Tool authoring: extend the tested blank application template with the remaining portable account/content presentation and a developer Tool template. Existing applications must remain independently deployable.
 

@@ -1,9 +1,7 @@
 using System.Data;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
-using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
-using Npgsql;
 
 namespace Toolsemble.Identity;
 
@@ -53,10 +51,15 @@ public sealed class FrameworkAccountDeletionService<TUser, TContext>(
             // deletion. On PostgreSQL competing final-admin deletions can not both commit.
             // SQLite serializes the write transaction.
             await using var transaction = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable);
-            if (actor is not null && (!await administrators.CanSignInAsync(actor)
-                || !(await users.IsInRoleAsync(actor, FrameworkAccountRoles.Owner)
-                    || await users.IsInRoleAsync(actor, FrameworkAccountRoles.Admin))))
-                return new(AccountDeletionOutcomeKind.Forbidden);
+            if (actor is not null)
+            {
+                await db.Entry(actor).ReloadAsync();
+                if (db.Entry(actor).State == EntityState.Detached
+                    || !await administrators.CanSignInAsync(actor)
+                    || !(await users.IsInRoleAsync(actor, FrameworkAccountRoles.Owner)
+                        || await users.IsInRoleAsync(actor, FrameworkAccountRoles.Admin)))
+                    return new(AccountDeletionOutcomeKind.Forbidden);
+            }
             if (await users.IsInRoleAsync(user, FrameworkAccountRoles.Owner))
                 return actor is null
                     ? Reject("Owner accounts can not be deleted through the UI. Remove the Owner role server-side first.")
@@ -104,20 +107,11 @@ public sealed class FrameworkAccountDeletionService<TUser, TContext>(
             await transaction.CommitAsync();
             return new(AccountDeletionOutcomeKind.Completed);
         }
-        catch (Exception exception) when (IsConcurrentWrite(exception))
+        catch (Exception exception) when (IdentityTransactionConflicts.IsRetryable(exception))
         {
             return Reject("The account changed while deletion was being processed. Please reload and try again.");
         }
     }
-
-    // The provider already rolls back the serializable transaction; report only
-    // retryable concurrency failures, and let unexpected database errors surface.
-    private static bool IsConcurrentWrite(Exception error) =>
-        error is PostgresException { SqlState: PostgresErrorCodes.SerializationFailure }
-            or PostgresException { SqlState: PostgresErrorCodes.DeadlockDetected }
-            or SqliteException { SqliteErrorCode: 5 or 6 }
-            or DbUpdateConcurrencyException
-        || (error.InnerException is not null && IsConcurrentWrite(error.InnerException));
 
     private static AccountDeletionOutcome Reject(string message) => new(AccountDeletionOutcomeKind.Rejected, message);
 }

@@ -11,7 +11,7 @@ Toolsemble is an ASP.NET Core application federation framework. The initial extr
 | Toolsemble.Core | Stable mode definitions and registry, plugin registration, host bindings, request/preview resolution, route and asset ownership, external resource bindings, Razor view selection, request timing. |
 | Toolsemble.Content | Authored metadata, Markdown rendering and component composition, request visibility, revision/asset contracts and input validation. |
 | Toolsemble.Content.Storage | Configured relational sources, EF schema, source composition, scoped catalog/media and redirects, homepage composition, revision authoring, media replacement/usage and source transfers. |
-| Toolsemble.Identity | Generic account claims and interactive sign-in, role inheritance, scoped role storage, privilege projection, credential-revoking deletion, relational mappings and SMTP. |
+| Toolsemble.Identity | Generic account claims and interactive sign-in, role inheritance, scoped role storage, privilege projection, credential-revoking deletion, optional privileged account administration, relational mappings and SMTP. |
 | Toolsemble.Identity.AccountLinks | Optional OAuth/OpenIddict adapters, provider registry, protected callback validation, global linking and per-mode activation. |
 | Toolsemble.Tools.Hosting | Optional HTTP proxy, health checks, capability stores, authentication context contracts, MVC endpoints and browser gateway. |
 | Toolsemble.Tools.Storage | Independent JSON and SQLite/PostgreSQL Tool registries, stable identifiers, explicit initial delegation policy and schema migrations. |
