@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <Description>Reusable content infrastructure for Toolsemble.</Description>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="HtmlSanitizer" Version="9.1.973" />
+    <PackageReference Include="Markdig" Version="1.3.2" />
+  </ItemGroup>
+</Project>

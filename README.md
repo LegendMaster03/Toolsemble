@@ -1,2 +1,26 @@
-# toolsemble
+# Toolsemble
+
 Create, integrate, and orchestrate independent web applications within a unified platform.
+
+## Library architecture
+
+Toolsemble is an ASP.NET Core application federation framework. The initial extraction separates reusable primitives from the existing application deployment.
+
+| Library | Responsibility |
+| --- | --- |
+| Toolsemble.Core | Stable mode definitions and registry, installed plugin contracts and registration, request timing middleware. |
+| Toolsemble.Content | Markdown rendering, installed directive contracts, content input limits and managed-media validation. |
+| Toolsemble.Tools | Independent Tool registration, public routing contract, integration version policy and upstream URL/request bounds. |
+
+Each library can be built and packed separately. No library depends on the existing Site, its domains, live databases, or its product-specific business logic. This is the first extraction stage, not a complete replacement for the existing host.
+
+## Build and test
+
+Requires the .NET 10 SDK.
+
+```sh
+dotnet test Toolsemble.slnx
+dotnet pack Toolsemble.slnx --configuration Release --output artifacts
+```
+
+See [extraction plan](docs/extraction.md) for provenance, integration and remaining boundaries.
