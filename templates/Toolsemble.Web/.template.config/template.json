@@ -11,12 +11,12 @@
     "frameworkSourceRoot": {
       "type": "parameter",
       "datatype": "string",
-      "description": "Path to the Toolsemble source directory, relative to the generated project or absolute.",
-      "defaultValue": "../../src",
+      "description": "Use packages (default) or an explicit Toolsemble source directory for framework development.",
+      "defaultValue": "packages",
       "replaces": "../../src"
     }
   },
   "sources": [
-    { "exclude": ["**/bin/**", "**/obj/**", "**/.template.config/**", "**/TestResults/**", "**/*.user", "Data/*.db", "Data/*.db-*", "Data/keys/**"] }
+    { "exclude": ["**/bin/**", "**/obj/**", "**/.template.config/**", "**/TestResults/**", "**/*.user", "appsettings.Local.json", "Data/*.db", "Data/*.db-*", "Data/keys/**"] }
   ]
 }

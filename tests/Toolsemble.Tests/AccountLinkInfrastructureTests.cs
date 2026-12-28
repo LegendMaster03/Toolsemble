@@ -1,8 +1,11 @@
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Toolsemble.Core.Modes.Connections;
 using Toolsemble.Identity;
 using Toolsemble.Identity.AccountLinks;
 
@@ -63,10 +66,120 @@ public sealed class AccountLinkInfrastructureTests
         Assert.Empty(await db.Activations.ToListAsync());
     }
 
+    [Fact]
+    public async Task WorkflowEnforcesCallbackOwnershipAndNonceAndSeparatesModeActivation()
+    {
+        await using var connection = new SqliteConnection("Data Source=:memory:");
+        await connection.OpenAsync();
+        var names = new AccountLinkWireNames("legacy.provider", "legacy.user", "legacy.mode", "legacy.nonce", "Legacy.Links");
+        var adapter = new ExampleProvider(names);
+        var services = new ServiceCollection();
+        services.AddLogging();
+        services.AddDbContext<ExampleDb>(options => options.UseSqlite(connection));
+        services.AddIdentityCore<ExampleUser>().AddEntityFrameworkStores<ExampleDb>();
+        services.AddSingleton<IAccountLinkProvider>(adapter);
+        services.AddSingleton<IModeExternalConnectionRegistry>(new ExampleConnections());
+        services.AddAccountLinkWorkflow<ExampleUser, ExampleActivation, ExampleDb>(names);
+        await using var container = services.BuildServiceProvider();
+        await using var scope = container.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<ExampleDb>();
+        await db.Database.EnsureCreatedAsync();
+        var users = scope.ServiceProvider.GetRequiredService<UserManager<ExampleUser>>();
+        var workflow = scope.ServiceProvider.GetRequiredService<AccountLinkWorkflow<ExampleUser, ExampleActivation, ExampleDb>>();
+        var user = new ExampleUser { Id = Guid.NewGuid(), UserName = "one@example.invalid", Email = "one@example.invalid", DisplayName = "One" };
+        var other = new ExampleUser { Id = Guid.NewGuid(), UserName = "two@example.invalid", Email = "two@example.invalid", DisplayName = "Two" };
+        Assert.True((await users.CreateAsync(user)).Succeeded);
+        Assert.True((await users.CreateAsync(other)).Succeeded);
+
+        Assert.Equal(AccountLinkOutcomeKind.NotFound, (await workflow.BeginAsync(user, "missing", "example", _ => "/callback")).Kind);
+        Assert.Empty(await workflow.GetStatusAsync(user, "missing"));
+        Assert.Equal(AccountLinkOutcomeKind.InvalidAccount, (await workflow.BeginAsync(null, "library", "example", _ => "/callback")).Kind);
+        var challenge = await workflow.BeginAsync(user, "library", "example", _ => "/callback");
+        Assert.Equal(AccountLinkOutcomeKind.Challenge, challenge.Kind);
+        Assert.Equal("ExampleAuth", challenge.AuthenticationScheme);
+        Assert.Equal("library", challenge.ChallengeProperties!.Items[names.ModeId]);
+        Assert.Equal("example", challenge.ChallengeProperties.Items[names.ProviderId]);
+        var originalNonce = challenge.ChallengeProperties.Items[names.Nonce];
+        Assert.False(string.IsNullOrWhiteSpace(originalNonce));
+        Assert.Equal(originalNonce, await users.GetAuthenticationTokenAsync(user, names.LoginProvider, names.NonceName("example")));
+        adapter.Callback = new(new("external-one", "Linked name"), challenge.ChallengeProperties);
+
+        Assert.Equal(AccountLinkOutcomeKind.Rejected, (await workflow.CompleteAsync(other, "library", "example", new DefaultHttpContext())).Kind);
+        Assert.Equal(AccountLinkOutcomeKind.Rejected, (await workflow.CompleteAsync(user, "museum", "example", new DefaultHttpContext())).Kind);
+        challenge.ChallengeProperties.Items[names.Nonce] = "invalid";
+        Assert.Equal(AccountLinkOutcomeKind.Rejected, (await workflow.CompleteAsync(user, "library", "example", new DefaultHttpContext())).Kind);
+        challenge.ChallengeProperties.Items[names.Nonce] = originalNonce;
+        Assert.Empty(await users.GetLoginsAsync(user));
+        Assert.Empty(await db.Activations.ToListAsync());
+
+        Assert.Equal(AccountLinkOutcomeKind.Completed, (await workflow.CompleteAsync(user, "library", "example", new DefaultHttpContext())).Kind);
+        Assert.Null(await users.GetAuthenticationTokenAsync(user, names.LoginProvider, names.NonceName("example")));
+        Assert.Equal(AccountLinkOutcomeKind.Rejected, (await workflow.CompleteAsync(user, "library", "example", new DefaultHttpContext())).Kind);
+        Assert.Equal(5, adapter.CleanupCount);
+        Assert.Equal("external-one", Assert.Single(await users.GetLoginsAsync(user)).ProviderKey);
+        var library = Assert.Single(await workflow.GetStatusAsync(user, "library"));
+        Assert.True(library.IsGloballyLinked);
+        Assert.True(library.IsActiveForMode);
+        Assert.Equal("Linked name", library.ExternalDisplayName);
+        Assert.False(Assert.Single(await workflow.GetStatusAsync(user, "museum")).IsActiveForMode);
+
+        // The same external identity may not be linked to another account.
+        var otherChallenge = await workflow.BeginAsync(other, "museum", "example", _ => "/callback");
+        adapter.Callback = new(new("external-one", null), otherChallenge.ChallengeProperties!);
+        Assert.Equal(AccountLinkOutcomeKind.Rejected, (await workflow.CompleteAsync(other, "museum", "example", new DefaultHttpContext())).Kind);
+        Assert.Empty(await users.GetLoginsAsync(other));
+        Assert.Null(await users.GetAuthenticationTokenAsync(other, names.LoginProvider, names.NonceName("example")));
+
+        // Reuse the global association rather than launching a new provider handshake.
+        Assert.Equal(AccountLinkOutcomeKind.Completed, (await workflow.BeginAsync(user, "museum", "example", _ => "/callback")).Kind);
+        Assert.Equal(2, await db.Activations.CountAsync());
+        Assert.Equal(AccountLinkOutcomeKind.Completed, (await workflow.DisconnectAsync(user, "library", "example")).Kind);
+        Assert.Single(await users.GetLoginsAsync(user));
+        Assert.Equal("museum", (await db.Activations.SingleAsync()).ModeId);
+        Assert.Equal(AccountLinkOutcomeKind.Completed, (await workflow.UnlinkAsync(user, "museum", "example")).Kind);
+        Assert.Empty(await db.Activations.ToListAsync());
+        Assert.Empty(await users.GetLoginsAsync(user));
+        Assert.Null(await users.GetAuthenticationTokenAsync(user, "example", names.ExternalDisplayName));
+    }
+
+    private sealed class ExampleProvider(AccountLinkWireNames names) : IAccountLinkProvider
+    {
+        public AccountLinkProviderDescriptor Descriptor { get; } = new("example", "Example", "ExampleAuth", AccountLinkProtocol.OAuth);
+        public AccountLinkAuthenticationResult? Callback { get; set; }
+        public int CleanupCount { get; private set; }
+
+        public AuthenticationProperties CreateChallengeProperties(Guid userId, string nonce, string callbackPath)
+        {
+            var properties = new AuthenticationProperties { RedirectUri = callbackPath };
+            properties.Items[names.UserId] = userId.ToString("D");
+            properties.Items[names.Nonce] = nonce;
+            return properties;
+        }
+        public Task<AccountLinkAuthenticationResult?> AuthenticateAsync(HttpContext context) => Task.FromResult(Callback);
+        public Task CleanupAsync(HttpContext context) { CleanupCount++; return Task.CompletedTask; }
+    }
+
+    private sealed class ExampleConnections : IModeExternalConnectionRegistry
+    {
+        public IReadOnlyList<ModeExternalConnection> All { get; } =
+        [
+            new("library", "example", "first-resource"),
+            new("museum", "example", "second-resource")
+        ];
+        public IReadOnlyList<ModeExternalConnection> GetForMode(string modeId) => All.Where(c => c.ModeId == modeId).ToList();
+        public bool TryGet(string modeId, string providerId, out ModeExternalConnection? connection)
+        {
+            connection = All.FirstOrDefault(c => c.ModeId == modeId && c.ProviderId == providerId);
+            return connection is not null;
+        }
+    }
+
     private enum ExampleKind { Human, Service }
-    private sealed class ExampleUser : IdentityUser<Guid>
+    private sealed class ExampleUser : IdentityUser<Guid>, IFrameworkManagedAccount
     {
         public ExampleKind Kind { get; set; }
+        public bool IsInteractiveAccount => Kind == ExampleKind.Human;
+        public DateTimeOffset? DeletedAt { get; set; }
         public string DisplayName { get; set; } = "";
         public DateTimeOffset CreatedAt { get; set; } = DateTimeOffset.UtcNow;
     }

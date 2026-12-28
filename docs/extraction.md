@@ -133,11 +133,34 @@ no default credential is committed or seeded. A generated-app smoke test
 provisions a disposable account, signs in, authors a page, and reads its published
 detail through the normal public content route.
 
+## Stage 14: package-only installation and optional account-link workflow
+
+The versioned `Toolsemble.Templates` package generates a host whose default
+dependencies are exact-version NuGet packages. The source-root option remains
+available for framework development. CI now installs the template from a copied
+local feed and restores in a new package cache with first-party source mapping.
+It verifies the dependency graph contains no project references, then publishes
+and runs the app from its Release output, exercising the same blank-site, owner,
+login, editor and publication HTTP checks as the source-based acceptance.
+No package publication is required.
+
+Identity.AccountLinks now owns the optional authenticated workflow, including
+one-time nonce creation/consumption, protected provider/account/mode verification,
+global provider uniqueness, per-mode activation, disconnect/unlink and visibility
+projection. Register `AddAccountLinkWorkflow<TUser,TActivation,TContext>` with the
+same scoped relational EF context as Identity. The host controls request mode
+resolution, authorized routes, view presentation, registered providers and legacy
+protected-state names. Existing migration entities and schema remain unchanged.
+The default blank host installs no external provider or account-link routes;
+installations opt into the workflow. The framework verifies the complete link
+lifecycle using disposable SQLite Identity and a test provider, without calling
+an external authentication service.
+
 ## Remaining extraction boundaries
 
 1. Complete mode presentation and synthetic Development/fallback UI: migrate portable views and static assets into a Razor class library and remove remaining legacy enum projections.
 2. Shared public and editor content controllers are extracted; finish advanced reusable editor presentation and account UI without coupling them to an installation.
-3. Share account-link callback orchestration, account deletion and administration interfaces; keep migration histories, deletion policies and Data Protection naming installation-owned.
+3. Share account deletion and administration interfaces and portable opt-in account-link presentation; keep migration histories, installation policy and Data Protection naming installation-owned.
 4. Tool hosting: reusable endpoint and gateway extraction is complete; move the standard Tool views, browser bootstrap assets and development registration UI into the shared host presentation.
 5. Host composition and Tool authoring: extend the tested blank application template with the remaining portable account/content presentation and a developer Tool template. Existing applications must remain independently deployable.
 

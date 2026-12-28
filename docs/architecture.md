@@ -8,7 +8,8 @@ Toolsemble is a reusable ASP.NET Core application framework for independently ho
 | --- | --- |
 | `src/` | Individually buildable, portable libraries. No application-specific data, secret, hostname or domain policy belongs here. |
 | `templates/Toolsemble.Web/` | Blank MVC application scaffold and .NET template metadata. It is runnable from source, not a package library. |
-| `scripts/` | Repeatable source and generated-application verification. |
+| `templates/Toolsemble.Templates.csproj` | Packs the authored scaffold as a versioned installable .NET template, excluding local runtime data. |
+| `scripts/` | Repeatable source and package-only generated-application verification. |
 | `tests/` | Framework unit and independent integration tests. Consumers additionally run their own regressions. |
 | `docs/` | Architecture, installation, authoring and compatibility documentation. |
 | `.github/workflows/` | Framework validation and package builds. |
@@ -16,10 +17,10 @@ Toolsemble is a reusable ASP.NET Core application framework for independently ho
 Dependency direction is from host/application to libraries, never from a library to a consumer. Keep the distinction between stable transport contracts and implementations.
 
 - **Core:** normal mode registration, hostname resolution, route ownership, preview authority, plugin manifests and timing.
-- **Identity:** account, authorization and persistence primitives. Optional **Identity.AccountLinks** owns provider adapters and their wire names; it does not decide which providers an installation enables.
+- **Identity:** account, authorization and persistence primitives. Optional **Identity.AccountLinks** owns provider adapters, protected wire names and the optional link activation workflow; it does not decide which providers an installation enables.
 - **Content:** metadata, rendering, visibility contracts and validation. **Content.Storage** implements relational content sources and revision authoring.
 - **Tools:** stable registration, contract version and upstream routing interfaces. **Tools.Storage** implements JSON and relational registries; it can be used without hosting. **Tools.Hosting** implements server transport, ticket stores, access policy and MVC endpoints.
-- **Application template:** composes a blank host with shell views, no mode or tool registration, no authored content, no default accounts, and no trusted preview. The starter uses an empty local content database and the shared public publication routes. It includes source-scoped content/media authoring, ASP.NET Identity login and opt-in verified-email registration, but no seeded account or public trusted administrative authority. Account linking/deletion, complete admin UI and advanced editor presentation remain incomplete. Those remain future extraction boundaries.
+- **Application template:** composes a blank host with shell views, no mode or tool registration, no authored content, no default accounts, and no trusted preview. The starter uses an empty local content database and the shared public publication routes. It includes source-scoped content/media authoring, ASP.NET Identity login and opt-in verified-email registration, but no seeded account or public trusted administrative authority. Opt-in account-link presentation, deletion, complete admin UI and advanced editor presentation remain incomplete. Those remain future extraction boundaries.
 
 The library names are not application modes. Do not create a separate library for every controller or feature. Separate a package when its dependencies, deployment use, or public contract justify independent adoption; use ordinary directories and namespaces within a package otherwise.
 

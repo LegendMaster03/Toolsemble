@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <PackageId>Toolsemble.Templates</PackageId>
+    <Description>Blank ASP.NET Core host templates for Toolsemble applications.</Description>
+    <PackageType>Template</PackageType>
+    <PackageTags>dotnet-new;templates;toolsemble</PackageTags>
+    <EnableDefaultItems>false</EnableDefaultItems>
+    <IncludeBuildOutput>false</IncludeBuildOutput>
+    <IncludeContentInPack>true</IncludeContentInPack>
+    <NoDefaultExcludes>true</NoDefaultExcludes>
+    <NoWarn>$(NoWarn);NU5128</NoWarn>
+  </PropertyGroup>
+  <!-- Include only authored template files. Never distribute a developer's local database, keys, or settings. -->
+  <ItemGroup>
+    <None Include="Toolsemble.Web/.template.config/template.json;Toolsemble.Web/.gitignore;Toolsemble.Web/Toolsemble.Web.csproj;Toolsemble.Web/Program.cs;Toolsemble.Web/appsettings.json;Toolsemble.Web/Data/tool-registry.json" Pack="true" PackagePath="content/Toolsemble.Web/%(RecursiveDir)%(Filename)%(Extension)" />
+    <None Update="Toolsemble.Web/.template.config/template.json" PackagePath="content/Toolsemble.Web/.template.config/template.json" />
+    <None Update="Toolsemble.Web/Data/tool-registry.json" PackagePath="content/Toolsemble.Web/Data/tool-registry.json" />
+    <None Include="Toolsemble.Web/Configuration/**/*;Toolsemble.Web/Controllers/**/*;Toolsemble.Web/Hosting/**/*;Toolsemble.Web/Identity/**/*;Toolsemble.Web/Properties/launchSettings.json;Toolsemble.Web/Views/**/*;Toolsemble.Web/wwwroot/**/*" Exclude="**/bin/**;**/obj/**;**/*.user;**/.git/**" Pack="true" PackagePath="content/%(Identity)" />
+  </ItemGroup>
+</Project>

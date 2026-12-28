@@ -15,4 +15,5 @@ jobs:
           dotnet-version: '10.0.x'
       - run: dotnet test Toolsemble.slnx --configuration Release
       - run: bash scripts/verify-template.sh
-      - run: dotnet pack Toolsemble.slnx --configuration Release --no-build --output artifacts
+      - run: dotnet pack Toolsemble.slnx --configuration Release --output artifacts
+      - run: bash scripts/verify-template.sh packages artifacts

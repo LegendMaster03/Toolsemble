@@ -12,7 +12,21 @@ dotnet run --project templates/Toolsemble.Web/Toolsemble.Web.csproj
 
 Open `http://localhost:5080/`. The home is an unassigned fallback; `/health` responds, `/tools` lists no Tools, and `/articles` lists no articles. The local SQLite content schema is created empty under `Data/`.
 
-## Generate an independent host
+## Generate an independent host from packages
+
+Build a local release set without publishing anything externally:
+
+```sh
+dotnet pack Toolsemble.slnx --configuration Release --output artifacts
+dotnet new install ./artifacts/Toolsemble.Templates.0.1.0-alpha.1.nupkg
+dotnet new toolsemble-web -n MyApplication -o ../MyApplication
+dotnet restore ../MyApplication/MyApplication.csproj --source "$(pwd)/artifacts" --source https://api.nuget.org/v3/index.json
+dotnet run --project ../MyApplication/MyApplication.csproj --no-restore
+```
+
+The default generated host pins framework package references to its release version and does not need a Toolsemble source checkout. Use a private or local package feed until public distribution is authorized. Keep the template version in its project file aligned with the library release in `Directory.Build.props`; package acceptance verifies the dependency graph.
+
+## Generate a host for framework development
 
 From the Toolsemble repository root:
 
@@ -22,7 +36,7 @@ dotnet new toolsemble-web -n MyApplication -o ../MyApplication --frameworkSource
 dotnet run --project ../MyApplication/MyApplication.csproj
 ```
 
-The generated application owns its files. The source-path parameter supplies references to the framework checkout; those can later be replaced with published NuGet packages. Do not copy a consumer's production configuration or migrations into a new project.
+The generated application owns its files. An explicit source-path parameter selects project references for development; omit it for normal package consumption. Do not copy a consumer's production configuration or migrations into a new project.
 
 ## Register a mode
 

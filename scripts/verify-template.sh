@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Build outside the framework checkout and test the real generated application.
+# Build and publish outside the framework checkout; exercise the actual generated application.
+# With "packages <feed>", install the versioned artifact and forbid source-project dependencies.
 # All credentials and databases below are disposable test fixtures.
 set -euo pipefail
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -16,19 +17,74 @@ stop_host() {
 cleanup() { stop_host; rm -rf "$workspace"; }
 trap cleanup EXIT
 
-dotnet new install "$root/templates/Toolsemble.Web" --force
-dotnet new toolsemble-web -n BlankAcceptance -o "$workspace/application" \
-    --frameworkSourceRoot "$root/src"
-dotnet build "$workspace/application/BlankAcceptance.csproj" --configuration Release -m:1 -p:UseSharedCompilation=false
+mode="${1:-source}"
+project="$workspace/application/BlankAcceptance.csproj"
+case "$mode" in
+    source)
+        dotnet new install "$root/templates/Toolsemble.Web" --force
+        dotnet new toolsemble-web -n BlankAcceptance -o "$workspace/application" \
+            --frameworkSourceRoot "$root/src"
+        dotnet restore "$project" -m:1
+        ;;
+    packages)
+        # A fresh template cache, NuGet cache, and copied feed prevent success through a
+        # previously installed template, local global packages, or project references.
+        feed="$(realpath "${2:?Specify the directory containing the packed release}")"
+        mkdir -p "$workspace/feed" "$workspace/cli" "$workspace/nuget"
+        cp "$feed"/Toolsemble.*.nupkg "$workspace/feed/"
+        export DOTNET_CLI_HOME="$workspace/cli"
+        export NUGET_PACKAGES="$workspace/nuget"
+        export NUGET_HTTP_CACHE_PATH="$workspace/http-cache"
+        export NUGET_PLUGINS_CACHE_PATH="$workspace/plugin-cache"
+        templates=("$workspace/feed"/Toolsemble.Templates.*.nupkg)
+        test "${#templates[@]}" = 1
+        dotnet new install "${templates[0]}" --force
+        dotnet new toolsemble-web -n BlankAcceptance -o "$workspace/application"
+        cat > "$workspace/NuGet.Config" <<EOF
+<?xml version="1.0" encoding="utf-8"?>
+<configuration>
+  <packageSources>
+    <clear />
+    <add key="ToolsembleLocal" value="$workspace/feed" />
+    <add key="nuget.org" value="https://api.nuget.org/v3/index.json" />
+  </packageSources>
+  <packageSourceMapping>
+    <packageSource key="ToolsembleLocal"><package pattern="Toolsemble.*" /></packageSource>
+    <packageSource key="nuget.org"><package pattern="*" /></packageSource>
+  </packageSourceMapping>
+</configuration>
+EOF
+        dotnet restore "$project" -m:1 --configfile "$workspace/NuGet.Config"
+        # Prove every framework dependency is an actual package at the template's pinned version.
+        python3 - "$workspace/application/obj/project.assets.json" "$project" <<'VERIFY'
+import json, sys, xml.etree.ElementTree as ET
+with open(sys.argv[1]) as stream:
+    assets = json.load(stream)
+root = ET.parse(sys.argv[2]).getroot()
+version = root.findtext(".//ToolsembleVersion")
+assert root.findtext(".//ToolsembleSourceRoot") == "packages"
+libraries = assets["libraries"]
+assert all(v["type"] != "project" for v in libraries.values()), "Source projects leaked into dependency graph"
+for name in ("Core", "Content", "Content.Storage", "Identity", "Tools", "Tools.Hosting", "Tools.Storage"):
+    key = f"Toolsemble.{name}/{version}"
+    assert libraries.get(key, {}).get("type") == "package", f"Missing pinned package: {key}"
+print("All seven required framework dependencies resolved exclusively from packages.")
+VERIFY
+        ;;
+    *) echo "Usage: $0 [source|packages <feed>]" >&2; exit 2 ;;
+esac
+dotnet publish "$project" --configuration Release --no-restore \
+    -m:1 -p:UseSharedCompilation=false --output "$workspace/published"
+# All runtime operations use only the Release publish directory, not the project or source tree.
 
 base="http://127.0.0.1:$port"
 start_host() {
     (
-        cd "$workspace/application"
+        cd "$workspace/published"
         exec env ASPNETCORE_ENVIRONMENT=Development \
             SiteModes__example__DisplayName=Example \
             SiteHosting__Modes__example__CanonicalHost=127.0.0.1 \
-            dotnet bin/Release/net10.0/BlankAcceptance.dll --urls "$base"
+            dotnet BlankAcceptance.dll --urls "$base"
     ) > "$workspace/host.log" 2>&1 &
     pid="$!"
     for attempt in $(seq 1 45); do
@@ -59,6 +115,8 @@ PY
 # An unprovisioned installation has no accounts, content or Tools.
 start_host
 grep -F '"status":"healthy"' "$workspace/health.json"
+curl --fail --silent "$base/css/site.css" > "$workspace/site.css"
+test -s "$workspace/site.css"
 curl --fail --silent "$base/" | grep -F 'Your application is ready for configuration.'
 curl --fail --silent "$base/tools" | grep -F 'No tools are currently available.'
 curl --fail --silent "$base/articles" | grep -F 'No articles are currently available.'
@@ -71,12 +129,12 @@ stop_host
 # Trusted shell provisioning is explicit, one-time and uses no preset password.
 test_password="Aa1!$(python3 -c 'import secrets; print(secrets.token_hex(16))')"
 (
-    cd "$workspace/application"
+    cd "$workspace/published"
     ASPNETCORE_ENVIRONMENT=Development \
       TOOLSEMBLE_OWNER_EMAIL=acceptance@example.invalid \
       TOOLSEMBLE_OWNER_DISPLAY_NAME=Acceptance \
       TOOLSEMBLE_OWNER_PASSWORD="$test_password" \
-      dotnet bin/Release/net10.0/BlankAcceptance.dll --initialize-owner
+      dotnet BlankAcceptance.dll --initialize-owner
 ) > "$workspace/provision.log" 2>&1
 grep -F 'Initial owner created.' "$workspace/provision.log"
 
@@ -102,4 +160,4 @@ test "$(curl --silent --output "$workspace/editor-response" --write-out '%{http_
     --data-urlencode "Document.BodyFormat=markdown" --data-urlencode "Document.Body=# Accepted" \
     "$base/editor/content/new")" = 302
 curl --fail --silent "$base/articles/acceptance" | grep -F 'Acceptance article'
-echo "Blank application, authenticated editor and publication passed HTTP smoke checks."
+echo "Blank application, authenticated editor and publication passed HTTP smoke checks ($mode)."

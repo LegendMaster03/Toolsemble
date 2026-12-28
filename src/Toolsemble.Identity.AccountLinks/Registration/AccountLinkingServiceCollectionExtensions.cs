@@ -1,3 +1,5 @@
+using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 
@@ -22,6 +24,18 @@ public static class AccountLinkingServiceCollectionExtensions
             services.Replace(ServiceDescriptor.Singleton(names));
         }
         services.TryAddSingleton<IAccountLinkProviderCatalog, AccountLinkProviderCatalog>();
+        return services;
+    }
+
+    /// <summary>Register the workflow against the same scoped EF context used by Identity.</summary>
+    public static IServiceCollection AddAccountLinkWorkflow<TUser, TActivation, TContext>(
+        this IServiceCollection services, AccountLinkWireNames? names = null)
+        where TUser : IdentityUser<Guid>, IFrameworkManagedAccount
+        where TActivation : FrameworkAccountLinkModeActivation, new()
+        where TContext : DbContext
+    {
+        services.AddAccountLinking(names);
+        services.TryAddScoped<AccountLinkWorkflow<TUser, TActivation, TContext>>();
         return services;
     }
 
