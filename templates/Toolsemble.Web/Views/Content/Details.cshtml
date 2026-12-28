@@ -1,0 +1,12 @@
+@* Only the shared publication service supplies sanitized rendered HTML. *@
+@model Toolsemble.Content.ContentDetailViewModel
+@{
+    ViewData["Title"] = Model.Item.GetTitle(Model.ContextTag);
+}
+<h1>@Model.Item.GetTitle(Model.ContextTag)</h1>
+<p>@Model.Item.GetSummary(Model.ContextTag)</p>
+<article>@Html.Raw(Model.RenderedBodyHtml)</article>
+@foreach (var link in Model.BackLinks)
+{
+    <p><a href="@link.Href">@link.Text</a></p>
+}

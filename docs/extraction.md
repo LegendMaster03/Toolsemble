@@ -102,6 +102,15 @@ by ownership, and public contracts document security and persistence invariants.
 Architecture, getting started, and Tool authoring guides describe the actual
 available extension points and explicitly identify incomplete UI features.
 
+## Stage 11: shared public content publication
+
+The shared content publication service resolves visible details and verifies
+historical redirect targets against the effective source catalog. A reusable
+controller base and media endpoint own the common HTTP presentation behavior;
+the installation retains mode-specific navigation, routes and edit authorization.
+The blank application uses the shared content registration with an empty local
+SQLite database and neutral article views, without provisioning any editors.
+
 ## Remaining extraction boundaries
 
 1. Complete mode presentation and synthetic Development/fallback UI: migrate portable views and static assets into a Razor class library and remove remaining legacy enum projections.

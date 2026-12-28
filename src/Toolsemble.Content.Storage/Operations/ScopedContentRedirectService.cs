@@ -2,14 +2,6 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Toolsemble.Content.Storage;
 
-public interface IContentRedirectService
-{
-    Task<ContentRedirectTarget?> ResolveAsync(
-        string routeNamespace,
-        string slug,
-        CancellationToken cancellationToken = default);
-}
-
 /// <summary>
 /// Resolves historical content slugs within an explicit route namespace and
 /// the request's effective source composition. Later content sources take

@@ -1,3 +1,5 @@
+using Toolsemble.Content;
+using Toolsemble.Content.Storage;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.Extensions.Options;
 using Toolsemble.Core.Hosting;
@@ -17,7 +19,7 @@ namespace Toolsemble.Web.Hosting;
 /// </summary>
 internal static class BlankHostRegistration
 {
-    public static IServiceCollection AddBlankToolsembleHost(this IServiceCollection services, IConfiguration configuration)
+    public static IServiceCollection AddBlankToolsembleHost(this IServiceCollection services, IConfiguration configuration, string contentRootPath)
     {
         var modes = SiteModeConfiguration.ReadModes(configuration);
         var hosting = new ModeHostingOptions(configuration);
@@ -44,7 +46,12 @@ internal static class BlankHostRegistration
         services.AddSingleton<IToolUpstreamPolicy, ToolUpstreamPolicy>();
         services.AddSingleton<IToolProxyService, FrameworkToolProxyService>();
         services.AddSingleton<IToolHealthService, ToolHealthService>();
-        services.AddControllersWithViews().AddToolsembleToolEndpoints();
+        services.AddHttpContextAccessor();
+        services.AddScoped<IContentReadScopeAccessor, ConfiguredContentScopeAccessor>();
+        services.AddToolsembleContentPublication(new ConfiguredContentSourceRegistry(configuration,
+            contentRootPath));
+        services.AddControllersWithViews().AddToolsembleToolEndpoints()
+            .AddApplicationPart(typeof(ContentMediaController).Assembly);
         services.AddSitePlugins([]);
 
         // No login UI, external account provider or default credential is created.

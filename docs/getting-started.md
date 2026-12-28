@@ -10,7 +10,7 @@ With the .NET 10 SDK and a source checkout:
 dotnet run --project templates/Toolsemble.Web/Toolsemble.Web.csproj
 ```
 
-Open `http://localhost:5080/`. The home is an unassigned fallback; `/health` responds and `/tools` lists no Tools.
+Open `http://localhost:5080/`. The home is an unassigned fallback; `/health` responds, `/tools` lists no Tools, and `/articles` lists no articles. The local SQLite content schema is created empty under `Data/`.
 
 ## Generate an independent host
 
