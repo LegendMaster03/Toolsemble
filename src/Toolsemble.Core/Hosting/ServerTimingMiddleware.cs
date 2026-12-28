@@ -38,7 +38,8 @@ public sealed class ServerTimingMiddleware(RequestDelegate next)
         await next(context);
     }
 
-    internal static IDisposable? BeginToolTiming(HttpContext context, string toolKey)
+    /// <summary>Records an upstream Tool wait interval for the current request.</summary>
+    public static IDisposable? BeginToolTiming(HttpContext context, string toolKey)
     {
         if (!context.Items.TryGetValue(RequestStateKey, out var existing)
             || existing is not RequestTimingState state
