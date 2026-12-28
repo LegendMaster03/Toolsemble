@@ -29,9 +29,46 @@
         <input type="hidden" name="Document.VisibleModesSelection" value="@id" />
     }
     <input asp-for="Document.VisibleModesText" type="hidden" />
-    <label>Revision metadata (JSON) <textarea asp-for="Document.MetadataJson" rows="10"></textarea></label>
+    <fieldset>
+        <legend>Revision metadata</legend>
+        <button type="button" id="metadata-standard-tab">Standard</button>
+        <button type="button" id="metadata-source-tab" class="active">Source</button>
+        <div id="metadata-standard-editor" hidden>
+            <label>Title <input data-meta-path="title" data-meta-required="true" /></label>
+            <label>Summary <textarea rows="3" data-meta-path="summary" data-meta-required="true"></textarea></label>
+            <label>Link text <input data-meta-path="linkText" data-meta-required="true" /></label>
+            <label>Date text <input data-meta-path="dateText" /></label>
+            <label>Category <input data-meta-path="category" /></label>
+            <label>Highlights <textarea rows="3" data-meta-path="highlights" data-meta-list="true"></textarea></label>
+            <label><input type="checkbox" data-meta-path="featured" /> Featured</label>
+        </div>
+        <div id="metadata-source-editor">
+            <label>Canonical JSON <textarea asp-for="Document.MetadataJson" rows="10"></textarea></label>
+        </div>
+    </fieldset>
     <label>Body format <select asp-for="Document.BodyFormat"><option value="markdown">Markdown</option><option value="html">HTML</option></select></label>
-    <label>Body <textarea asp-for="Document.Body" rows="14"></textarea></label>
+    <fieldset>
+        <legend>Body</legend>
+        <button type="button" id="content-source-tab" class="active">Source</button>
+        <button type="button" id="content-visual-tab">Visual</button>
+        <textarea asp-for="Document.Body" rows="14" aria-label="Body source"></textarea>
+        <div id="content-visual-editor" hidden data-visual-render-url="@($"{Model.RouteBase}/visual/render")">
+            <div role="toolbar" aria-label="Visual editor formatting">
+                <button type="button" data-visual-block="h2">Heading</button>
+                <button type="button" data-visual-command="bold">Bold</button>
+                <button type="button" data-visual-command="italic">Italic</button>
+                <button type="button" data-visual-command="insertUnorderedList">List</button>
+                <button type="button" data-visual-command="insertOrderedList">Numbered list</button>
+                <button type="button" data-visual-action="link">Link</button>
+                <button type="button" data-visual-action="image">Image</button>
+                <button type="button" data-visual-block="blockquote">Quote</button>
+                <button type="button" data-visual-block="pre">Code block</button>
+                <button type="button" data-visual-action="table">Table</button>
+            </div>
+            <div id="content-visual-surface" contenteditable="true" role="textbox" aria-label="Visual Markdown editor" aria-multiline="true"></div>
+            <p>Visual edits are converted to Markdown before saving. Directives are protected blocks.</p>
+        </div>
+    </fieldset>
     <button type="submit">Save revision</button>
     <button type="submit" formaction="@($"{Model.RouteBase}/preview")">Preview</button>
 </form>
@@ -51,3 +88,6 @@
         }
     </ul>
 }
+
+<script src="~/_content/Toolsemble.Content/js/content-metadata-editor.js" asp-append-version="true"></script>
+<script src="~/_content/Toolsemble.Content/js/content-visual-editor.js" asp-append-version="true"></script>

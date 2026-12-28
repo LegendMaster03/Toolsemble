@@ -162,6 +162,10 @@ curl --fail --silent --cookie "$workspace/cookies" "$base/account" | grep -F 'ac
 test "$(curl --silent --cookie "$workspace/cookies" --output /dev/null --write-out '%{http_code}' "$base/admin/accounts")" = 404
 curl --fail --silent --cookie "$workspace/cookies" "$base/editor/content" | grep -F 'No editable content is available.'
 curl --fail --silent --cookie "$workspace/cookies" --cookie-jar "$workspace/cookies" "$base/editor/content/new" > "$workspace/editor.html"
+grep -F 'metadata-standard-tab' "$workspace/editor.html"
+grep -F 'data-visual-render-url="/editor/content/visual/render"' "$workspace/editor.html"
+curl --fail --silent "$base/_content/Toolsemble.Content/js/content-metadata-editor.js" | grep -F 'data-meta-path'
+curl --fail --silent "$base/_content/Toolsemble.Content/js/content-visual-editor.js" | grep -F 'renderGeneration'
 editor_token="$(token "$workspace/editor.html")"
 test "$(curl --silent --output "$workspace/editor-response" --write-out '%{http_code}' \
     --cookie "$workspace/cookies" --cookie-jar "$workspace/cookies" \
@@ -240,6 +244,7 @@ if [[ "${TOOLSEMBLE_VERIFY_BROWSER:-0}" == 1 ]]; then
     if [[ "${browser##*/}" == *headless-shell ]]; then
         browser_args+=(--no-zygote --single-process)
     fi
+    TOOLSEMBLE_BROWSER_TEST_PASSWORD="$test_password" timeout 60s node "$root/scripts/verify-editor-browser.mjs" "$browser" "$base" "$workspace/editor-browser"
     for route in /tools/acceptance-proxy/ /tools/acceptance-module; do
         if ! timeout 45s "$browser" "${browser_args[@]}" --headless --no-sandbox --disable-dev-shm-usage --disable-gpu \
             --disable-background-networking --no-first-run --user-data-dir="$workspace/browser" \

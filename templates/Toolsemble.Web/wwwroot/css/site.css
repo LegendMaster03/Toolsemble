@@ -11,3 +11,9 @@ label { display: block; margin: 0.75rem 0; }
 textarea, input:not([type="checkbox"]):not([type="hidden"]), select { box-sizing: border-box; max-width: 100%; }
 textarea, input:not([type="checkbox"]):not([type="hidden"]) { display: block; width: 100%; padding: 0.5rem; font: inherit; }
 button { padding: 0.45rem 0.8rem; margin: 0.25rem 0; font: inherit; }
+
+/* Starter editor styling; scripts also support the native hidden attribute. */
+button.active { font-weight: 600; }
+#content-visual-surface { min-height: 20rem; padding: 0.6rem; border: 1px solid #999; }
+.content-visual-directive { background: #eee; padding: 0.4rem; font-family: monospace; }
+[hidden], .d-none { display: none !important; }

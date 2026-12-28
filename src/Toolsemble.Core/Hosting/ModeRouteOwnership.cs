@@ -12,13 +12,25 @@ public sealed class ModeRouteOwnership
 {
     private readonly string _stylesheetAssembly;
     private readonly string _fallbackAssetFolder;
+    private readonly HashSet<string> _sharedAssetPackages;
 
-    public ModeRouteOwnership(string stylesheetAssembly = "Toolsemble", string fallbackAssetFolder = "unassigned")
+    public ModeRouteOwnership(string stylesheetAssembly = "Toolsemble", string fallbackAssetFolder = "unassigned",
+        IEnumerable<string>? sharedAssetPackages = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(stylesheetAssembly);
         ArgumentException.ThrowIfNullOrWhiteSpace(fallbackAssetFolder);
         _stylesheetAssembly = stylesheetAssembly.ToLowerInvariant();
         _fallbackAssetFolder = fallbackAssetFolder;
+        // A host must explicitly designate library static assets as shared. Merely
+        // referencing a Razor package does not make all of its routes mode-agnostic.
+        _sharedAssetPackages = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var package in sharedAssetPackages ?? [])
+        {
+            if (string.IsNullOrWhiteSpace(package) || package is "." or ".."
+                || package.Any(c => !char.IsAsciiLetterOrDigit(c) && c is not '.' and not '-' and not '_'))
+                throw new ArgumentException("Shared static asset package names must be simple assembly identifiers.", nameof(sharedAssetPackages));
+            _sharedAssetPackages.Add(package);
+        }
     }
 
     public bool IsModeAdaptivePath(PathString path)
@@ -187,10 +199,20 @@ public sealed class ModeRouteOwnership
             || path.StartsWith("/js/")
             || path.StartsWith("/lib/")
             || path.StartsWith("/shared/")
+            || IsSharedPackageAssetPath(path)
             || path == $"/{_stylesheetAssembly}.styles.css"
             || (path.StartsWith($"/{_stylesheetAssembly}.", StringComparison.Ordinal)
                 && path.EndsWith(".styles.css", StringComparison.Ordinal))
             || path.StartsWith("/favicon");
+    }
+
+    private bool IsSharedPackageAssetPath(string path)
+    {
+        const string prefix = "/_content/";
+        if (!path.StartsWith(prefix, StringComparison.Ordinal)) return false;
+        var separator = path.IndexOf('/', prefix.Length);
+        return separator > prefix.Length && separator < path.Length - 1
+            && _sharedAssetPackages.Contains(path[prefix.Length..separator]);
     }
 
     private static bool IsModeAssetPath(string path, string assetFolder) =>

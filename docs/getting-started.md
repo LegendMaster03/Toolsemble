@@ -117,3 +117,25 @@ allowed roles. For inheritance displays, use the registered
 `ReturnToAccountLogin` and `ReturnToAccountProfile` can be overridden when it
 uses different account controller routes. No administration route or trusted
 authorization is installed in a generated blank application.
+
+
+## Reusable editor assets
+
+The Content library exports
+`/_content/Toolsemble.Content/js/content-metadata-editor.js` and
+`/_content/Toolsemble.Content/js/content-visual-editor.js` as static web assets.
+The blank application includes a minimal Standard/Source metadata form and
+Source/Visual Markdown editor. Hosts can restyle and extend the form without
+forking the scripts. Metadata fields declare their JSON paths using
+`data-meta-path`; additional schema keys remain in the source document.
+The visual editor uses `data-visual-render-url` on its editor container to call
+the host's actual authorized render action with the form's antiforgery token.
+
+If a host applies `ModeRouteOwnership` before static asset routing, explicitly
+register shared Razor package names (for example,
+`new ModeRouteOwnership(sharedAssetPackages: ["Toolsemble.Content"])`).
+Other package static assets are not automatically considered mode-agnostic.
+Serve the assets through the application's static web asset middleware or
+endpoints. Framework package acceptance exercises their published HTTP paths;
+optional real-browser acceptance requires a local Chromium/Chrome executable
+and Node.js with native Fetch and WebSocket support.

@@ -25,7 +25,7 @@ public sealed class ModeRuntimeTests
             ["SiteHosting:Modes:museum:Domains:0"] = "alias.example",
             ["SiteHosting:Modes:library:CanonicalHost"] = "library.example"
         }).Build());
-    private readonly ModeRouteOwnership _routes = new("Example.Host");
+    private readonly ModeRouteOwnership _routes = new("Example.Host", sharedAssetPackages: ["Toolsemble.Content"]);
     private readonly SiteModeRegistry _registry = new([Museum, Library]);
 
     [Fact]
@@ -53,6 +53,10 @@ public sealed class ModeRuntimeTests
         Assert.False(_routes.IsAllowedInMode("/site-modes/museum/banner.png", Library));
         Assert.True(_routes.IsAllowedInFrameworkFallback("/example.host.styles.css"));
         Assert.False(_routes.IsAllowedInFrameworkFallback("/other.styles.css"));
+        Assert.True(_routes.IsAllowedInMode("/_content/Toolsemble.Content/js/content-editor.js", Museum));
+        Assert.True(_routes.IsAllowedInFrameworkFallback("/_content/Toolsemble.Content/js/content-editor.js"));
+        Assert.False(_routes.IsAllowedInMode("/_content/Other.Package/js/content-editor.js", Museum));
+        Assert.False(new ModeRouteOwnership().IsAllowedInMode("/_content/Toolsemble.Content/js/content-editor.js", Museum));
     }
 
     [Fact]

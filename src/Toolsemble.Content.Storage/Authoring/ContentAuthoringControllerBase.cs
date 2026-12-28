@@ -283,7 +283,9 @@ public abstract class ContentAuthoringControllerBase : Controller
     [ValidateAntiForgeryToken]
     public IActionResult RenderVisual([FromForm] string? body)
     {
-        body ??= string.Empty;
+        // Browser FormData normalizes line endings to CRLF. Match standalone
+        // directives against a consistent newline format before Markdown rendering.
+        body = (body ?? string.Empty).Replace("\r\n", "\n", StringComparison.Ordinal).Replace('\r', '\n');
 
         var directives = new List<string>();
         var protectedMarkdown = DirectiveLinePattern.Replace(body, match =>

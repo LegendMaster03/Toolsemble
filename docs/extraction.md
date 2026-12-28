@@ -218,6 +218,17 @@ The blank template still exposes no administration routes, including after
 Owner provisioning. Each host explicitly composes trusted access and its own
 Razor presentation; the library imposes no CSS framework.
 
+## Stage 19: shared editor browser assets
+
+The Content package now publishes the metadata/source and visual Markdown
+editor scripts as static web assets. Both the independent application scaffold
+and the Site reference the same package assets rather than copying them.
+Each host supplies its own markup, style, and authorized visual-render route;
+central authoring no longer accidentally uses the normal-mode render route.
+An unchanged visual preview preserves the source verbatim; the server normalizes browser CRLF line endings before protecting directives. The editor
+rejects unsafe inserted URL schemes. The server remains authoritative for
+sanitization, mode authorization, and revision validation.
+
 ## Remaining extraction boundaries
 
 1. Complete mode presentation and synthetic Development/fallback UI: migrate portable views and static assets into a Razor class library and remove remaining legacy enum projections.
