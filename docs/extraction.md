@@ -229,12 +229,24 @@ An unchanged visual preview preserves the source verbatim; the server normalizes
 rejects unsafe inserted URL schemes. The server remains authoritative for
 sanitization, mode authorization, and revision validation.
 
+## Stage 20: shared Tool hosting views and module bootstrap
+
+The Tools.Hosting library now contains neutral discovery and embedded Tool
+views, an overridable shared embedded shell, and its static module loader.
+The blank application uses the library defaults; the Site supplies its layout
+and CSS classes without duplicating shell markup or import lifecycle. The
+loader imports only through the current Tool's same-origin module route,
+removes a successful loading placeholder, and replaces a failed module with
+an accessible recovery message. Unconfigured registrations render a status
+without attempting an import. The host explicitly allows the hosting package's
+static assets in its normal-mode ownership policy.
+
 ## Remaining extraction boundaries
 
 1. Complete mode presentation and synthetic Development/fallback UI: migrate portable views and static assets into a Razor class library and remove remaining legacy enum projections.
 2. Shared public and editor content controllers are extracted; finish advanced reusable editor presentation and account UI without coupling them to an installation.
 3. Finish portable administrative views and trusted host-policy composition, plus opt-in account-link presentation; keep migration histories, installation policy and Data Protection naming installation-owned.
-4. Tool hosting: reusable endpoint and gateway extraction is complete; move the standard Tool views, browser bootstrap assets and development registration UI into the shared host presentation.
+4. Tool hosting: reusable endpoint and gateway extraction is complete; standard Tool views and module bootstrap are shared; extract development registration presentation next.
 5. Host composition and Tool authoring: extend the tested blank application template with remaining portable account/content presentation and a reusable developer-side authenticated ticket client when required. Existing applications must remain independently deployable.
 
 Do not move deployment secrets, local content, portfolio assets, production domains, or current site business logic into the framework. Validate each extraction with independent library tests and the Site consumer regression suite before replacing the deployed behavior.

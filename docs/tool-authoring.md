@@ -90,3 +90,17 @@ mode context and the anonymous/authenticated gateway. Run
 with local Chromium or Chrome available to verify the frontend actually executes.
 The script uses temporary directories and local HTTP endpoints and never
 registers a Tool in an existing deployment.
+
+### Hosting presentation
+
+The Tools.Hosting package provides default discovery and embedded Tool views.
+A normal MVC host can override `Views/Tools/Index.cshtml` and
+`Views/Tools/Details.cshtml`. For a customized embedded layout, render the
+library partial `~/Views/Shared/_ToolsembleEmbeddedTool.cshtml` using the
+`ToolRegistration` model and existing controller view data. An optional
+`EmbeddedToolShellStyle` in `ViewData["EmbeddedToolShellStyle"]` controls CSS
+classes. The shell owns setup status and module loading; the Tool owns its DOM
+after importing. The host's static asset middleware must serve
+`/_content/Toolsemble.Tools.Hosting/js/embedded-tool-loader.js`. If the host
+uses `ModeRouteOwnership`, explicitly designate `Toolsemble.Tools.Hosting`
+as a shared asset package. This does not grant access to any Tool routes.

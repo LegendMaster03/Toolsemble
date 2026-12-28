@@ -1,5 +1,6 @@
-<Project Sdk="Microsoft.NET.Sdk">
-  <PropertyGroup><Description>Optional reusable HTTP Tool hosting and capability transport for Toolsemble.</Description></PropertyGroup>
+<Project Sdk="Microsoft.NET.Sdk.Razor">
+  <PropertyGroup><AddRazorSupportForMvc>true</AddRazorSupportForMvc>
+    <Description>Optional reusable HTTP Tool hosting and capability transport for Toolsemble.</Description></PropertyGroup>
   <ItemGroup>
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
     <ProjectReference Include="../Toolsemble.Tools/Toolsemble.Tools.csproj" />

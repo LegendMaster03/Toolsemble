@@ -210,13 +210,16 @@ import datetime, json, pathlib, sys, uuid
 destination = pathlib.Path(sys.argv[1])
 now = datetime.datetime.now(datetime.timezone.utc).isoformat()
 registrations = []
-for slug, mode in (("acceptance-proxy", 1), ("acceptance-module", 0)):
+for slug, mode in (("acceptance-proxy", 1), ("acceptance-module", 0),
+                   ("acceptance-broken", 0), ("acceptance-unconfigured", 0)):
     entry = dict(id=str(uuid.uuid4()), key=slug, kind=0, slug=slug,
         displayName=slug, integrationType=mode, upstreamBaseUrl=sys.argv[2],
         healthPath="/health", modes=["example"], delegationTargets=[],
         releaseAudience=2, allowAnonymous=True, enabled=True, createdAt=now, updatedAt=now)
     if mode == 0:
-        entry.update(integrationContractVersion=2, frontendEntryPoint="/module/entry.js")
+        entry.update(integrationContractVersion=2, frontendEntryPoint=(
+            "/module/missing.js" if slug == "acceptance-broken" else
+            None if slug == "acceptance-unconfigured" else "/module/entry.js"))
     registrations.append(entry)
 destination.write_text(json.dumps(registrations))
 REGISTRY
@@ -227,7 +230,16 @@ curl --fail --silent "$base/tools/acceptance-proxy/" | grep -F 'Your Tool is rea
 curl --fail --silent "$base/tools/acceptance-proxy/css/tool.css" > "$workspace/proxy.css"
 test -s "$workspace/proxy.css"
 curl --fail --silent "$base/tools/acceptance-proxy/health" | grep -F '"status":"healthy"'
-curl --fail --silent "$base/tools/acceptance-module" | grep -F 'data-tool-context-url="/tool-host/acceptance-module/context"'
+curl --fail --silent "$base/tools/acceptance-module" > "$workspace/embedded.html"
+grep -F 'data-tool-context-url="/tool-host/acceptance-module/context"' "$workspace/embedded.html"
+grep -F 'data-tool-module-url="/tool-modules/acceptance-module/module/entry.js"' "$workspace/embedded.html"
+grep -F '/_content/Toolsemble.Tools.Hosting/js/embedded-tool-loader.js' "$workspace/embedded.html"
+grep -F '<html' "$workspace/embedded.html"
+curl --fail --silent "$base/_content/Toolsemble.Tools.Hosting/js/embedded-tool-loader.js" | grep -F 'await import(moduleUrl.href)'
+curl --fail --silent "$base/tools/acceptance-unconfigured" > "$workspace/unconfigured.html"
+grep -F 'embedded module endpoint is not configured yet' "$workspace/unconfigured.html"
+if grep -F 'embedded-tool-loader.js' "$workspace/unconfigured.html"; then exit 1; fi
+curl --fail --silent "$base/tools/acceptance-broken" | grep -F 'tool-load-failure-template'
 curl --fail --silent "$base/tool-modules/acceptance-module/module/entry.js" | grep -F 'Hosted mode:'
 curl --fail --silent "$base/tool-host/acceptance-module/context" | grep -F '"siteMode":"example"'
 curl --fail --silent "$base/tool-host/acceptance-module/api/upstream/health" | grep -F '"status":"healthy"'
@@ -258,6 +270,14 @@ if [[ "${TOOLSEMBLE_VERIFY_BROWSER:-0}" == 1 ]]; then
             exit 1
         fi
     done
-    echo "Independent Tool browser module executed in both integration modes."
+    if ! timeout 45s "$browser" "${browser_args[@]}" --headless --no-sandbox --disable-dev-shm-usage --disable-gpu \
+        --disable-background-networking --no-first-run --user-data-dir="$workspace/browser" \
+        --virtual-time-budget=6000 --dump-dom "$base/tools/acceptance-broken" \
+        > "$workspace/broken-browser.html" 2> "$workspace/broken-browser.log"; then
+        cat "$workspace/broken-browser.log" >&2
+        exit 1
+    fi
+    grep -F 'data-tool-load-failed=""' "$workspace/broken-browser.html"
+    echo "Independent Tool browser module executed in both integration modes; failed embedded import recovered."
 fi
 echo "Blank application, authenticated editor and publication passed HTTP smoke checks ($mode)."
