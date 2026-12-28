@@ -82,12 +82,23 @@ the Tool tables already exist. Initial delegation grants are explicitly supplied
 by the installation, and the existing content compatibility callback still
 handles historical first-party registration migrations.
 
+## Stage 9: reusable Tool host MVC endpoints
+
+Tools.Hosting now provides standard application discovery/dispatch, browser
+bootstrap and module forwarding, session, authenticated proxy, ticket introspection,
+delegation, private tunnel and lifecycle routes. The request-mode resolver,
+identity/role and access policies, capability stores and wire names are supplied
+through explicit host registration. Campaign endpoints and the reviewed browser
+route to a headless service remain installation-owned. The abstract service
+gateway registers no wildcard service route. Views remain in the current host
+until the Razor presentation extraction.
+
 ## Remaining extraction boundaries
 
 1. Complete mode presentation and synthetic Development/fallback UI: migrate portable views and static assets into a Razor class library and remove remaining legacy enum projections.
 2. Package portable content controllers and editor views once shared Identity authorization is extracted.
 3. Move shared account-link callback orchestration and account UI into the reusable host; keep installation-owned migration history and Data Protection naming.
-4. Tool hosting: extract the browser gateway and controller orchestration. The Dorks & Dice campaign and character projections remain an installation extension. Preserve existing HTTP wire names.
+4. Tool hosting: reusable endpoint and gateway extraction is complete; move the standard Tool views, browser bootstrap assets and development registration UI into the shared host presentation.
 5. Host composition and tool authoring: expose registration extensions, package reusable UI and assets, provide a minimal example host and tool-development templates. Existing applications must remain independently deployable.
 
 Do not move deployment secrets, local content, portfolio assets, production domains, or current site business logic into the framework. Validate each extraction with independent library tests and the Site consumer regression suite before replacing the deployed behavior.

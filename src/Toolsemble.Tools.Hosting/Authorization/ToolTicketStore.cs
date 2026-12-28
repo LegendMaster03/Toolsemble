@@ -10,7 +10,7 @@ public interface IToolRegistrationContext
 
 /// <summary>Process-local, single-use, registration-scoped capabilities. Hosts use separate
 /// stores for each capability class; multi-instance deployments require shared atomic storage.</summary>
-public sealed class ToolTicketStore<TContext> where TContext : class, IToolRegistrationContext
+public sealed class ToolTicketStore<TContext> : IToolTicketService<TContext> where TContext : class, IToolRegistrationContext
 {
     private readonly TimeProvider _clock;
     private readonly TimeSpan _lifetime;

@@ -16,8 +16,13 @@ public sealed class ToolWireHeaders
     public string AuthenticationTicket => AuthenticationPrefix + "Ticket";
     public string AuthenticationIntrospectionPath => AuthenticationPrefix + "Introspection-Path";
     public string LifecyclePrefix => Prefix + "Lifecycle-";
+    public string LifecycleTicket => LifecyclePrefix + "Ticket";
+    public string LifecycleIntrospectionPath => LifecyclePrefix + "Introspection-Path";
     public string DelegationPrefix => Prefix + "Delegation-";
+    public string DelegationCapability => DelegationPrefix + "Capability";
+    public string DelegationPath => DelegationPrefix + "Path";
     public string PrivateTunnelPrefix => Prefix + "Private-Tunnel-";
+    public string PrivateTunnelCapability => PrivateTunnelPrefix + "Capability";
     public string ContextUrl => Prefix + "Context-Url";
 
     public bool IsReservedCapabilityHeader(string name) =>

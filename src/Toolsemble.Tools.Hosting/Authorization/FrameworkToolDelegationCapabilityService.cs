@@ -8,7 +8,7 @@ namespace Toolsemble.Tools.Hosting;
 /// Tool's authenticated registration key. Uses are bounded and independently
 /// validated; browser-facing Tool tickets are not delegation capabilities.
 /// </summary>
-public class FrameworkToolDelegationCapabilityService<TContext> where TContext : class, IToolRegistrationContext
+public class FrameworkToolDelegationCapabilityService<TContext> : IToolDelegationCapabilities<TContext> where TContext : class, IToolRegistrationContext
 {
     public static readonly TimeSpan Lifetime = TimeSpan.FromSeconds(30);
     public const int MaximumUses = 32;
