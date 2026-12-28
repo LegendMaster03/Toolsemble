@@ -27,7 +27,7 @@ The runnable blank template lives in `templates/Toolsemble.Web`. It contains no 
 dotnet run --project templates/Toolsemble.Web/Toolsemble.Web.csproj
 ```
 
-See [getting started](docs/getting-started.md) to create an independent project, [architecture](docs/architecture.md) for package and directory ownership, and [Tool authoring](docs/tool-authoring.md) for integration contracts.
+The independent Tool starter is also available as `dotnet new toolsemble-tool` after installing the template package. See [getting started](docs/getting-started.md) to create an independent project, [architecture](docs/architecture.md) for package and directory ownership, and [Tool authoring](docs/tool-authoring.md) for integration contracts.
 
 ## Build and test
 

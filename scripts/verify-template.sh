@@ -6,7 +6,9 @@ set -euo pipefail
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 workspace="$(mktemp -d)"
 port="${TOOLSEMBLE_TEMPLATE_PORT:-5086}"
+tool_port="${TOOLSEMBLE_ACCEPTANCE_TOOL_PORT:-$((port + 1))}"
 pid=""
+tool_pid=""
 stop_host() {
     if [[ -n "$pid" ]]; then
         kill "$pid" 2>/dev/null || true
@@ -14,7 +16,14 @@ stop_host() {
         pid=""
     fi
 }
-cleanup() { stop_host; rm -rf "$workspace"; }
+cleanup() {
+    stop_host
+    if [[ -n "$tool_pid" ]]; then
+        kill "$tool_pid" 2>/dev/null || true
+        wait "$tool_pid" 2>/dev/null || true
+    fi
+    rm -rf "$workspace"
+}
 trap cleanup EXIT
 
 mode="${1:-source}"
@@ -22,6 +31,7 @@ project="$workspace/application/BlankAcceptance.csproj"
 case "$mode" in
     source)
         dotnet new install "$root/templates/Toolsemble.Web" --force
+        dotnet new install "$root/templates/Toolsemble.Tool" --force
         dotnet new toolsemble-web -n BlankAcceptance -o "$workspace/application" \
             --frameworkSourceRoot "$root/src"
         dotnet restore "$project" -m:1
@@ -170,4 +180,76 @@ test "$(curl --silent --output "$workspace/delete-response" --write-out '%{http_
     --data-urlencode "Password=$test_password" "$base/account/delete")" = 200
 grep -F 'Owner accounts can not be deleted through the UI' "$workspace/delete-response"
 curl --fail --silent --cookie "$workspace/cookies" "$base/account" | grep -F 'acceptance@example.invalid'
+# Generate an independent Tool and publish it without any host project references.
+# Both registrations below are disposable fixtures; the real blank host remains empty.
+dotnet new toolsemble-tool -n AcceptanceTool -o "$workspace/tool"
+dotnet publish "$workspace/tool/AcceptanceTool.csproj" --configuration Release \
+    -m:1 -p:UseSharedCompilation=false --output "$workspace/tool-published"
+tool_base="http://127.0.0.1:$tool_port"
+(
+    cd "$workspace/tool-published"
+    exec dotnet AcceptanceTool.dll --urls "$tool_base"
+) > "$workspace/tool.log" 2>&1 &
+tool_pid="$!"
+for attempt in $(seq 1 45); do
+    if curl --fail --silent "$tool_base/health" > "$workspace/tool-health.json"; then break; fi
+    if ! kill -0 "$tool_pid" 2>/dev/null; then cat "$workspace/tool.log"; exit 1; fi
+    sleep 1
+done
+grep -F '"status":"healthy"' "$workspace/tool-health.json"
+curl --fail --silent "$tool_base/" | grep -F 'Your Tool is ready for development.'
+python3 - "$workspace/published/Data/tool-registry.json" "$tool_base" <<'REGISTRY'
+import datetime, json, pathlib, sys, uuid
+destination = pathlib.Path(sys.argv[1])
+now = datetime.datetime.now(datetime.timezone.utc).isoformat()
+registrations = []
+for slug, mode in (("acceptance-proxy", 1), ("acceptance-module", 0)):
+    entry = dict(id=str(uuid.uuid4()), key=slug, kind=0, slug=slug,
+        displayName=slug, integrationType=mode, upstreamBaseUrl=sys.argv[2],
+        healthPath="/health", modes=["example"], delegationTargets=[],
+        releaseAudience=2, allowAnonymous=True, enabled=True, createdAt=now, updatedAt=now)
+    if mode == 0:
+        entry.update(integrationContractVersion=2, frontendEntryPoint="/module/entry.js")
+    registrations.append(entry)
+destination.write_text(json.dumps(registrations))
+REGISTRY
+curl --fail --silent "$base/tools" | grep -F 'acceptance-proxy'
+curl --fail --silent "$base/tools" | grep -F 'acceptance-module'
+test "$(curl --silent --output /dev/null --write-out '%{http_code}' "$base/tools/acceptance-proxy")" = 307
+curl --fail --silent "$base/tools/acceptance-proxy/" | grep -F 'Your Tool is ready for development.'
+curl --fail --silent "$base/tools/acceptance-proxy/css/tool.css" > "$workspace/proxy.css"
+test -s "$workspace/proxy.css"
+curl --fail --silent "$base/tools/acceptance-proxy/health" | grep -F '"status":"healthy"'
+curl --fail --silent "$base/tools/acceptance-module" | grep -F 'data-tool-context-url="/tool-host/acceptance-module/context"'
+curl --fail --silent "$base/tool-modules/acceptance-module/module/entry.js" | grep -F 'Hosted mode:'
+curl --fail --silent "$base/tool-host/acceptance-module/context" | grep -F '"siteMode":"example"'
+curl --fail --silent "$base/tool-host/acceptance-module/api/upstream/health" | grep -F '"status":"healthy"'
+curl --fail --silent --cookie "$workspace/cookies" "$base/tool-host/acceptance-module/api/upstream/health" | grep -F '"status":"healthy"'
+echo "Independent Tool standalone, proxy and embedded gateway HTTP acceptance passed."
+# A local headless browser optionally verifies actual module execution. CI's HTTP
+# acceptance remains independent of the availability of a graphical browser.
+if [[ "${TOOLSEMBLE_VERIFY_BROWSER:-0}" == 1 ]]; then
+    browser="${TOOLSEMBLE_BROWSER_PATH:-$(command -v chromium || command -v google-chrome || true)}"
+    test -n "$browser"
+    browser_args=()
+    # Dedicated headless shell supports single-process local testing on restricted
+    # runners that do not expose the full desktop browser's IPC services.
+    if [[ "${browser##*/}" == *headless-shell ]]; then
+        browser_args+=(--no-zygote --single-process)
+    fi
+    for route in /tools/acceptance-proxy/ /tools/acceptance-module; do
+        if ! timeout 45s "$browser" "${browser_args[@]}" --headless --no-sandbox --disable-dev-shm-usage --disable-gpu \
+            --disable-background-networking --no-first-run --user-data-dir="$workspace/browser" \
+            --virtual-time-budget=6000 --dump-dom "$base$route" \
+            > "$workspace/browser.html" 2> "$workspace/browser.log"; then
+            cat "$workspace/browser.log" >&2
+            exit 1
+        fi
+        if ! grep -F 'Tool ready.' "$workspace/browser.html"; then
+            cat "$workspace/browser.html" >&2
+            exit 1
+        fi
+    done
+    echo "Independent Tool browser module executed in both integration modes."
+fi
 echo "Blank application, authenticated editor and publication passed HTTP smoke checks ($mode)."

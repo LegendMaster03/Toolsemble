@@ -11,6 +11,7 @@
   </Folder>
   <Folder Name="/templates/">
     <Project Path="templates/Toolsemble.Web/Toolsemble.Web.csproj" />
+    <Project Path="templates/Toolsemble.Tool/Toolsemble.Tool.csproj" />
     <Project Path="templates/Toolsemble.Templates.csproj" />
   </Folder>
   <Folder Name="/tests/">

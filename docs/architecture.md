@@ -8,7 +8,8 @@ Toolsemble is a reusable ASP.NET Core application framework for independently ho
 | --- | --- |
 | `src/` | Individually buildable, portable libraries. No application-specific data, secret, hostname or domain policy belongs here. |
 | `templates/Toolsemble.Web/` | Blank MVC application scaffold and .NET template metadata. It is runnable from source, not a package library. |
-| `templates/Toolsemble.Templates.csproj` | Packs the authored scaffold as a versioned installable .NET template, excluding local runtime data. |
+| `templates/Toolsemble.Tool/` | Independent blank Tool executable, with standalone and embedded integration scaffold. |
+| `templates/Toolsemble.Templates.csproj` | Packs both authored scaffolds as versioned installable .NET templates, excluding local runtime data. |
 | `scripts/` | Repeatable source and package-only generated-application verification. |
 | `tests/` | Framework unit and independent integration tests. Consumers additionally run their own regressions. |
 | `docs/` | Architecture, installation, authoring and compatibility documentation. |

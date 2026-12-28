@@ -38,6 +38,19 @@ dotnet run --project ../MyApplication/MyApplication.csproj
 
 The generated application owns its files. An explicit source-path parameter selects project references for development; omit it for normal package consumption. Do not copy a consumer's production configuration or migrations into a new project.
 
+## Create an independent Tool
+
+The same template package also provides `toolsemble-tool`:
+
+```sh
+dotnet new toolsemble-tool -n MyTool -o ../MyTool
+dotnet run --project ../MyTool/MyTool.csproj
+```
+
+The Tool runs independently on its configured URL (default localhost:5081).
+Register it in your host only when ready. See [Tool authoring](tool-authoring.md)
+for proxy and embedded module registration.
+
 ## Register a mode
 
 Edit the installation's `appsettings.json`. Add a normal mode and its host binding explicitly, for example:

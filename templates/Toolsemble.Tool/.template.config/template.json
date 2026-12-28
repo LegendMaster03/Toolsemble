@@ -1,0 +1,13 @@
+{
+  "$schema": "http://json.schemastore.org/template",
+  "author": "Kyle Barnett",
+  "classifications": ["Web", "MVC", "Toolsemble"],
+  "identity": "Toolsemble.Templates.Tool",
+  "name": "Toolsemble Independent Tool",
+  "shortName": "toolsemble-tool",
+  "sourceName": "Toolsemble.Tool",
+  "preferNameDirectory": true,
+  "sources": [
+    { "exclude": ["**/bin/**", "**/obj/**", "**/.template.config/**", "**/TestResults/**", "**/*.user", "appsettings.Local.json"] }
+  ]
+}

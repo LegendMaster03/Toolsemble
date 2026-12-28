@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <PackageId>Toolsemble.Templates</PackageId>
-    <Description>Blank ASP.NET Core host templates for Toolsemble applications.</Description>
+    <Description>Blank ASP.NET Core host and independent Tool templates.</Description>
     <PackageType>Template</PackageType>
     <PackageTags>dotnet-new;templates;toolsemble</PackageTags>
     <EnableDefaultItems>false</EnableDefaultItems>
@@ -16,5 +16,8 @@
     <None Update="Toolsemble.Web/.template.config/template.json" PackagePath="content/Toolsemble.Web/.template.config/template.json" />
     <None Update="Toolsemble.Web/Data/tool-registry.json" PackagePath="content/Toolsemble.Web/Data/tool-registry.json" />
     <None Include="Toolsemble.Web/Configuration/**/*;Toolsemble.Web/Controllers/**/*;Toolsemble.Web/Hosting/**/*;Toolsemble.Web/Identity/**/*;Toolsemble.Web/Properties/launchSettings.json;Toolsemble.Web/Views/**/*;Toolsemble.Web/wwwroot/**/*" Exclude="**/bin/**;**/obj/**;**/*.user;**/.git/**" Pack="true" PackagePath="content/%(Identity)" />
+    <None Include="Toolsemble.Tool/.template.config/template.json;Toolsemble.Tool/.gitignore;Toolsemble.Tool/Toolsemble.Tool.csproj;Toolsemble.Tool/Program.cs;Toolsemble.Tool/appsettings.json;Toolsemble.Tool/README.md" Pack="true" PackagePath="content/Toolsemble.Tool/%(Filename)%(Extension)" />
+    <None Update="Toolsemble.Tool/.template.config/template.json" PackagePath="content/Toolsemble.Tool/.template.config/template.json" />
+    <None Include="Toolsemble.Tool/Controllers/**/*;Toolsemble.Tool/Views/**/*;Toolsemble.Tool/Properties/launchSettings.json;Toolsemble.Tool/wwwroot/**/*" Exclude="**/bin/**;**/obj/**;**/*.user;**/.git/**" Pack="true" PackagePath="content/%(Identity)" />
   </ItemGroup>
 </Project>

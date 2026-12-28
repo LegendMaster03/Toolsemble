@@ -2,6 +2,30 @@
 
 Tools are independent executable web applications. The host registers their stable key, public route (if any), enabled modes, upstream, release audience and contract version. A Tool can also remain a service with no public route.
 
+## Create a Tool project
+
+The versioned Toolsemble template package includes an independent Tool starter
+as well as the blank host. After building the local package set and installing
+`Toolsemble.Templates` (see [Getting started](getting-started.md)):
+
+```sh
+dotnet new toolsemble-tool -n MyTool -o ./MyTool
+dotnet run --project ./MyTool/MyTool.csproj
+```
+
+Or, when developing the framework, install directly from the source directory
+with `dotnet new install ./templates/Toolsemble.Tool`. The Tool is an ordinary
+ASP.NET Core MVC application with its own controllers, views, static files,
+configuration, and lifetime. It has no project reference to a host and can run
+independently. Put application-specific services and persistence in the Tool
+project. The blank host remains empty until you explicitly register a Tool.
+
+The starter exposes a public `/health` endpoint and a small readiness view.
+Its frontend module works both standalone and embedded. No authenticated
+business endpoint, data store, credentials or domain-specific authorization
+is included. Restrict private upstreams to the intended service network;
+configure deployment hostnames and authentication before hosting private data.
+
 ## Registration
 
 The blank host uses a local JSON registry. A minimal proxied application entry for a deliberately configured local upstream is:
@@ -30,7 +54,21 @@ The blank host uses a local JSON registry. A minimal proxied application entry f
 
 Generate a new ID for each Tool. The stable key must not change after creation, even if the public slug changes. In the serialized contract, kind 0 is Application, 1 is Service; integration type 0 is Embedded Module and 1 is Proxied Application; audience 0 is Development, 1 is Testing, and 2 is Public.
 
-The Embedded Module integration additionally declares `integrationContractVersion` (currently 2) and a root-relative `frontendEntryPoint`. Its frontend runs in the host's browser, obtains presentation context at `/tool-host/{slug}/context`, and calls its backend through the same-origin gateway. The module root carries the context URL and tool route as data attributes. The Tool remains responsible for its rendering and domain authorization.
+To register the same scaffold as an Embedded Module, use integration type 0
+instead of 1, and set:
+
+```json
+{
+  "integrationType": 0,
+  "integrationContractVersion": 2,
+  "frontendEntryPoint": "/module/entry.js"
+}
+```
+
+Use one registration per Tool in normal operation. Replace the sample ID,
+key, slug, upstream and mode with your installation's values. The Embedded
+Module integration additionally declares `integrationContractVersion`
+(currently 2) and a root-relative `frontendEntryPoint`. Its frontend runs in the host's browser, obtains presentation context at `/tool-host/{slug}/context`, and calls its backend through the same-origin gateway. The module root carries the context URL and tool route as data attributes. The Tool remains responsible for its rendering and domain authorization.
 
 ## Security and interoperability
 
@@ -39,3 +77,16 @@ Never send browser session cookies or provider tokens to a Tool. Authenticated b
 Ordinary delegation is constrained by the source registration's explicitly configured targets. Private tunnel authorization has a separate allowlist. An approved target still needs to satisfy its release audience and mode. Tools own the protection of their application data; possession of a valid host context is not a blanket grant to every resource.
 
 Use `IToolRegistry` for stable registration persistence, `IToolUpstreamPolicy` for transport destination checks, the configured hosting endpoints for HTTP execution, and `IFrameworkToolAuthenticationContextProvider` for an installation's legitimate domain-specific projections. A headless service has no public browser endpoint unless the host explicitly supplies a reviewed route.
+
+
+## Verify integration
+
+`scripts/verify-template.sh` generates and Release-publishes both applications,
+runs the Tool directly, and creates disposable registration entries for proxied
+and embedded modes only after confirming the host initially has no Tools.
+It checks discovery, canonical routing, relative assets, module forwarding,
+mode context and the anonymous/authenticated gateway. Run
+`TOOLSEMBLE_VERIFY_BROWSER=1 bash scripts/verify-template.sh packages artifacts`
+with local Chromium or Chrome available to verify the frontend actually executes.
+The script uses temporary directories and local HTTP endpoints and never
+registers a Tool in an existing deployment.
