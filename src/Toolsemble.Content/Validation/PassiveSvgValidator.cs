@@ -5,6 +5,10 @@ using System.Xml.Linq;
 namespace Toolsemble.Content;
 
 // Keep uploaded vectors passive even when a user opens a media URL as a document.
+/// <summary>
+/// Rejects SVG features that could execute active content or load external resources
+/// when a media URL is opened directly or embedded by a browser.
+/// </summary>
 public static class PassiveSvgValidator
 {
     private static readonly XNamespace Svg = "http://www.w3.org/2000/svg";

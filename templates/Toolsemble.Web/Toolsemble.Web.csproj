@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <PropertyGroup>
+    <IsPackable>false</IsPackable>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <!-- Source checkout during development; packages can replace these references once published. -->
+    <ToolsembleSourceRoot Condition="'$(ToolsembleSourceRoot)' == ''">../../src</ToolsembleSourceRoot>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="$(ToolsembleSourceRoot)/Toolsemble.Core/Toolsemble.Core.csproj" />
+    <ProjectReference Include="$(ToolsembleSourceRoot)/Toolsemble.Tools.Hosting/Toolsemble.Tools.Hosting.csproj" />
+    <ProjectReference Include="$(ToolsembleSourceRoot)/Toolsemble.Tools.Storage/Toolsemble.Tools.Storage.csproj" />
+  </ItemGroup>
+</Project>

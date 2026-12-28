@@ -1,5 +1,10 @@
 namespace Toolsemble.Content;
 
+/// <summary>
+/// Source-scoped media authoring and request-scoped media reading.
+/// Explicit source operations are for authorized editors; request reads must apply
+/// the active mode's visibility rules, including shadowing between sources.
+/// </summary>
 public interface IContentAssetService
 {
     Task<IReadOnlyList<ContentAssetInfo>> GetForSourceAsync(
@@ -17,6 +22,7 @@ public interface IContentAssetService
         string slug,
         CancellationToken cancellationToken = default);
 
+    /// <summary>Validates and stores uploaded media in the selected writable source.</summary>
     Task<ContentAssetInfo> UploadAsync(
         string sourceKey,
         string fileName,
@@ -29,6 +35,7 @@ public interface IContentAssetService
     Task AttachAsync(string sourceKey, string slug, string assetSourceKey, string assetKey, CancellationToken cancellationToken = default);
     Task DetachAsync(string sourceKey, string slug, string assetKey, CancellationToken cancellationToken = default);
 
+    /// <summary>Resolves only media visible through the current request's authorized content scope.</summary>
     Task<ContentAssetFile?> GetForRequestAsync(
         string assetKey,
         string fileName,

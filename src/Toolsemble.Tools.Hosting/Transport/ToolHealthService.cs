@@ -8,11 +8,16 @@ public static class ToolHttpClientNames
     public const string Proxy = "tool-proxy";
 }
 
+/// <summary>Observes the configured upstream health endpoint without granting application access.</summary>
 public interface IToolHealthService
 {
     Task<ToolHealthResult> CheckAsync(ToolRegistration tool, CancellationToken cancellationToken = default);
 }
 
+/// <summary>
+/// Performs a bounded HTTP health check through the same approved upstream policy
+/// as regular proxy traffic. The host configures the named client and timeout.
+/// </summary>
 public sealed class ToolHealthService : IToolHealthService
 {
     private readonly IHttpClientFactory _httpClientFactory;

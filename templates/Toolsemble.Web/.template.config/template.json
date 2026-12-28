@@ -1,0 +1,22 @@
+{
+  "$schema": "http://json.schemastore.org/template",
+  "author": "Kyle Barnett",
+  "classifications": ["Web", "MVC", "Toolsemble"],
+  "identity": "Toolsemble.Templates.Web",
+  "name": "Toolsemble Blank Web Application",
+  "shortName": "toolsemble-web",
+  "sourceName": "Toolsemble.Web",
+  "preferNameDirectory": true,
+  "symbols": {
+    "frameworkSourceRoot": {
+      "type": "parameter",
+      "datatype": "string",
+      "description": "Path to the Toolsemble source directory, relative to the generated project or absolute.",
+      "defaultValue": "../../src",
+      "replaces": "../../src"
+    }
+  },
+  "sources": [
+    { "exclude": ["**/bin/**", "**/obj/**", "**/.template.config/**", "**/TestResults/**", "**/*.user"] }
+  ]
+}

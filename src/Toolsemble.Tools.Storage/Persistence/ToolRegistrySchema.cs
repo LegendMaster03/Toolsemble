@@ -11,6 +11,7 @@ public enum ToolRegistryDatabaseProvider { Sqlite, PostgreSql }
 /// to apply its own historical data policy after the structural migration commits.</summary>
 public static class ToolRegistrySchema
 {
+    /// <summary>Upgrades the registry structure in one transaction, preserving existing IDs and access restrictions.</summary>
     public static async Task<bool> EnsureCurrentAsync(DbConnection connection,
         ToolRegistryDatabaseProvider provider, CancellationToken cancellationToken = default)
     {

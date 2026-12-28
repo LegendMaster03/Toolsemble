@@ -73,6 +73,7 @@ public class FrameworkToolProxyService : IToolProxyService
         CancellationToken cancellationToken = default) =>
         ProxyCoreAsync(context, tool, path, trustedRequestHeaders: null, cancellationToken);
 
+    /// <summary>Proxies with only a trusted host-issued ticket; never forwards browser credentials.</summary>
     public Task ProxyAuthenticatedAsync(
         HttpContext context,
         ToolRegistration tool,

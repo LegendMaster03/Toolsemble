@@ -79,6 +79,7 @@ public sealed class FrameworkRoleHierarchy
             string.Equals(node.Scope, scope, StringComparison.Ordinal)
             && string.Equals(node.ScopedRole, scopedRole, StringComparison.Ordinal));
 
+    /// <summary>Evaluates explicit and inherited global roles against the configured hierarchy.</summary>
     public bool PrincipalHasGlobalRole(ClaimsPrincipal principal, string role)
     {
         if (!GlobalNodes.ContainsKey(role))
@@ -91,6 +92,7 @@ public sealed class FrameworkRoleHierarchy
                 principal.IsInRole(sourceRole) && InheritsGlobalRole(sourceRole, role));
     }
 
+    /// <summary>Rejects unknown scopes and unavailable role names before evaluating claims or inherited authority.</summary>
     public bool PrincipalHasScopedRole(ClaimsPrincipal principal, string scope, string role)
     {
         if (!IsKnownScope(scope) || !_scopedRoles.IsAllowed(scope, role))

@@ -23,6 +23,7 @@ public sealed class ToolTicketStore<TContext> : IToolTicketService<TContext> whe
         if (_lifetime <= TimeSpan.Zero) throw new ArgumentOutOfRangeException(nameof(lifetime));
     }
 
+    /// <summary>Creates a fresh opaque token scoped to this store and the context's stable Tool key.</summary>
     public string Issue(TContext context)
     {
         ArgumentNullException.ThrowIfNull(context);
@@ -38,6 +39,7 @@ public sealed class ToolTicketStore<TContext> : IToolTicketService<TContext> whe
         }
     }
 
+    /// <summary>Atomically consumes a token, rejecting expiry, replay and a mismatched registration.</summary>
     public bool TryRedeem(string registrationKey, string ticket, out TContext? context)
     {
         context = null;

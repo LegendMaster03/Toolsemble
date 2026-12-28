@@ -43,6 +43,7 @@ public sealed class ModeRequestEvaluator<TMode>(
     string syntheticAssetFolder = "development")
     where TMode : SiteModeDefinition
 {
+    /// <summary>Resolves request state and route ownership. Preview cookies have no effect without trusted access.</summary>
     public ModeRequestResolution<TMode> Evaluate(
         HttpContext context,
         bool hasTrustedAccess,

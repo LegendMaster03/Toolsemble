@@ -42,6 +42,7 @@ public interface IAccountLinkProvider
     Task CleanupAsync(HttpContext context);
 }
 
+/// <summary>Validated installed account-link providers, addressed by their stable case-insensitive identifiers.</summary>
 public interface IAccountLinkProviderCatalog
 {
     IReadOnlyList<IAccountLinkProvider> All { get; }
@@ -49,6 +50,7 @@ public interface IAccountLinkProviderCatalog
     bool TryGet(string providerId, out IAccountLinkProvider provider);
 }
 
+/// <summary>Rejects malformed and duplicate provider registrations before the first link challenge.</summary>
 public sealed class AccountLinkProviderCatalog : IAccountLinkProviderCatalog
 {
     private readonly IReadOnlyDictionary<string, IAccountLinkProvider> _byId;

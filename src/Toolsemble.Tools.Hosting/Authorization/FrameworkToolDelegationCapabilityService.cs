@@ -25,6 +25,7 @@ public class FrameworkToolDelegationCapabilityService<TContext> : IToolDelegatio
         _tokenPrefix = tokenPrefix;
     }
 
+    /// <summary>Issues a capability only to the registration already identified by the authoritative context.</summary>
     public string Issue(
         string sourceToolKey,
         TContext authenticationContext)
@@ -60,6 +61,7 @@ public class FrameworkToolDelegationCapabilityService<TContext> : IToolDelegatio
         }
     }
 
+    /// <summary>Validates source scope and expiry, then atomically accounts for a bounded use.</summary>
     public bool TryUse(
         string sourceToolKey,
         string capability,

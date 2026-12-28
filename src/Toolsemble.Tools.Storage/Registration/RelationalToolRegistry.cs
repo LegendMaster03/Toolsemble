@@ -42,6 +42,7 @@ public class RelationalToolRegistry : IToolRegistry
     private readonly SemaphoreSlim _schemaGate = new(1, 1);
     private volatile bool _schemaEnsured;
 
+    /// <summary>Creates a registry for an explicitly configured relational database and optional first-insert delegation policy.</summary>
     public RelationalToolRegistry(ToolRegistryDatabaseProvider provider, string connectionString,
         Func<string, IEnumerable<string>>? initialDelegationTargets = null)
     {
@@ -108,6 +109,7 @@ public class RelationalToolRegistry : IToolRegistry
             (command, _) => AddParameter(command, "@tool_slug", slug),
             cancellationToken);
 
+    /// <summary>Inserts or updates metadata without allowing the stable authorization key to change.</summary>
     public async Task SaveAsync(
         ToolRegistration registration,
         CancellationToken cancellationToken = default)

@@ -106,6 +106,7 @@ public class ModeHostingOptions
             ? canonicalHost!
             : throw new InvalidOperationException($"No canonical host is configured for site mode '{modeId}'.");
 
+    /// <summary>Uses only configured hostname bindings; a missing match is an unassigned framework request.</summary>
     public string? ResolveModeId(string host)
     {
         var normalizedHost = NormalizeHost(host);

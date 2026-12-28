@@ -19,6 +19,16 @@ Toolsemble is an ASP.NET Core application federation framework. The initial extr
 
 Each library can be built and packed separately. No library depends on the existing Site, its domains, live databases, or its product-specific business logic. This is the first extraction stage, not a complete replacement for the existing host.
 
+## Create a new application
+
+The runnable blank template lives in `templates/Toolsemble.Web`. It contains no site modes, registered Tools, account providers or application content. Start it with:
+
+```sh
+dotnet run --project templates/Toolsemble.Web/Toolsemble.Web.csproj
+```
+
+See [getting started](docs/getting-started.md) to create an independent project, [architecture](docs/architecture.md) for package and directory ownership, and [Tool authoring](docs/tool-authoring.md) for integration contracts.
+
 ## Build and test
 
 Requires the .NET 10 SDK.

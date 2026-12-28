@@ -93,12 +93,21 @@ route to a headless service remain installation-owned. The abstract service
 gateway registers no wildcard service route. Views remain in the current host
 until the Razor presentation extraction.
 
+## Stage 10: blank host and repository structure
+
+The generated project starts empty and runs independently from the originating
+application. Template generation and loopback HTTP smoke checks are included
+in validation. Account-link provider and Tool hosting endpoint files are grouped
+by ownership, and public contracts document security and persistence invariants.
+Architecture, getting started, and Tool authoring guides describe the actual
+available extension points and explicitly identify incomplete UI features.
+
 ## Remaining extraction boundaries
 
 1. Complete mode presentation and synthetic Development/fallback UI: migrate portable views and static assets into a Razor class library and remove remaining legacy enum projections.
 2. Package portable content controllers and editor views once shared Identity authorization is extracted.
 3. Move shared account-link callback orchestration and account UI into the reusable host; keep installation-owned migration history and Data Protection naming.
 4. Tool hosting: reusable endpoint and gateway extraction is complete; move the standard Tool views, browser bootstrap assets and development registration UI into the shared host presentation.
-5. Host composition and tool authoring: expose registration extensions, package reusable UI and assets, provide a minimal example host and tool-development templates. Existing applications must remain independently deployable.
+5. Host composition and Tool authoring: extend the tested blank application template with the remaining portable account/content presentation and a developer Tool template. Existing applications must remain independently deployable.
 
 Do not move deployment secrets, local content, portfolio assets, production domains, or current site business logic into the framework. Validate each extraction with independent library tests and the Site consumer regression suite before replacing the deployed behavior.

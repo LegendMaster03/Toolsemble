@@ -1,0 +1,40 @@
+# Framework architecture
+
+Toolsemble is a reusable ASP.NET Core application framework for independently hosted tools. A framework checkout is not a deployed website and does not contain any customer content. A project created from the blank template is an executable host whose configuration, business logic, data, presentation and deployment belong to that project.
+
+## Repository layout
+
+| Directory | Purpose |
+| --- | --- |
+| `src/` | Individually buildable, portable libraries. No application-specific data, secret, hostname or domain policy belongs here. |
+| `templates/Toolsemble.Web/` | Blank MVC application scaffold and .NET template metadata. It is runnable from source, not a package library. |
+| `scripts/` | Repeatable source and generated-application verification. |
+| `tests/` | Framework unit and independent integration tests. Consumers additionally run their own regressions. |
+| `docs/` | Architecture, installation, authoring and compatibility documentation. |
+| `.github/workflows/` | Framework validation and package builds. |
+
+Dependency direction is from host/application to libraries, never from a library to a consumer. Keep the distinction between stable transport contracts and implementations.
+
+- **Core:** normal mode registration, hostname resolution, route ownership, preview authority, plugin manifests and timing.
+- **Identity:** account, authorization and persistence primitives. Optional **Identity.AccountLinks** owns provider adapters and their wire names; it does not decide which providers an installation enables.
+- **Content:** metadata, rendering, visibility contracts and validation. **Content.Storage** implements relational content sources and revision authoring.
+- **Tools:** stable registration, contract version and upstream routing interfaces. **Tools.Storage** implements JSON and relational registries; it can be used without hosting. **Tools.Hosting** implements server transport, ticket stores, access policy and MVC endpoints.
+- **Application template:** composes a blank host with shell views, no mode or tool registration, no account provider, and no trusted preview. It does not yet provide the complete shared content editor/account UI. Those remain future extraction boundaries.
+
+The library names are not application modes. Do not create a separate library for every controller or feature. Separate a package when its dependencies, deployment use, or public contract justify independent adoption; use ordinary directories and namespaces within a package otherwise.
+
+## Request boundaries
+
+1. The host resolves the real HTTP hostname against configured, registered mode IDs.
+2. The application access middleware evaluates mode visibility, release audience and authenticated account status.
+3. The matching controller validates tool shape and integration contract. The upstream policy validates the target URI.
+4. The proxy removes browser credentials and reserved capability headers. A server-side ticket can be added after authentication and is never returned to the browser.
+5. The backend redeems the ticket once against the stable registration key. Delegation resolves a separate bounded capability and rechecks target access.
+
+A service registration does not automatically get a browser route. A host that exposes a specific headless service must explicitly register its reviewed route and use the protected gateway base. Similarly, a preview cookie, a tool slug, or a domain-specific role is not itself authorization.
+
+## Source conventions
+
+Group files by behavior: contracts, registration, persistence, transport, authorization, endpoints, and operations. Keep database schema migrations beside the storage implementation and preserve stable IDs. Controllers are thin HTTP boundaries; business logic belongs in the appropriate service or installed application. Public interfaces document their contract and trust assumptions. Comments should explain lifecycle, invariants, security boundaries, and non-obvious decisions instead of restating ordinary statements.
+
+Use tests at each boundary. Changes to a public API require updating the consuming template, the corresponding library tests, and existing consumer integrations. See [Getting started](getting-started.md) and [Tool authoring](tool-authoring.md).

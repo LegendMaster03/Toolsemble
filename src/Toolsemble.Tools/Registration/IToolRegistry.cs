@@ -1,5 +1,10 @@
 namespace Toolsemble.Tools;
 
+/// <summary>
+/// Persists stable Tool registration identities separately from public application slugs.
+/// Implementations must enforce key immutability and case-insensitive key/slug uniqueness.
+/// Registry operations do not authorize a request; the host access policy is a separate layer.
+/// </summary>
 public interface IToolRegistry
 {
     Task<IReadOnlyList<ToolRegistration>> GetAllAsync(CancellationToken cancellationToken = default);
