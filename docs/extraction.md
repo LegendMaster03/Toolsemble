@@ -62,12 +62,22 @@ token names are supplied by the installation. The authenticated callback,
 one-time nonce consumption, mode activation and account UI remain in the Site
 until the generic host/controller extraction.
 
+## Stage 7: Tool hosting transport and capability stores
+
+Tools.Hosting owns the raw HTTP proxy and health check, JSON registration store,
+browser and server context contracts, mode/release access and authentication context construction, private tunnel allowlist, one-time ticket
+store and bounded delegation capability store. The deployment supplies its
+existing wire prefix, former token format, and campaign/character context
+subtype. The generic framework does not issue product-specific credentials.
+Ticket stores remain separate and process-local, with atomic redemption; any
+future distributed implementation must preserve these semantics.
+
 ## Remaining extraction boundaries
 
 1. Complete mode presentation and synthetic Development/fallback UI: migrate portable views and static assets into a Razor class library and remove remaining legacy enum projections.
 2. Package portable content controllers and editor views once shared Identity authorization is extracted.
 3. Move shared account-link callback orchestration and account UI into the reusable host; keep installation-owned migration history and Data Protection naming.
-4. Tool hosting: extract generic proxy, session, lifecycle and delegation implementations; move Dorks & Dice campaign and character authorization projections into a consumer extension. Preserve existing HTTP wire names until a versioned transition is available.
+4. Tool hosting: extract the database registry, browser gateway and controller orchestration. The Dorks & Dice campaign and character projections remain an installation extension. Preserve existing HTTP wire names.
 5. Host composition and tool authoring: expose registration extensions, package reusable UI and assets, provide a minimal example host and tool-development templates. Existing applications must remain independently deployable.
 
 Do not move deployment secrets, local content, portfolio assets, production domains, or current site business logic into the framework. Validate each extraction with independent library tests and the Site consumer regression suite before replacing the deployed behavior.

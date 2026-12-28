@@ -10,6 +10,7 @@
     <ProjectReference Include="../../src/Toolsemble.Content/Toolsemble.Content.csproj" />
     <ProjectReference Include="../../src/Toolsemble.Content.Storage/Toolsemble.Content.Storage.csproj" />
     <ProjectReference Include="../../src/Toolsemble.Tools/Toolsemble.Tools.csproj" />
+    <ProjectReference Include="../../src/Toolsemble.Tools.Hosting/Toolsemble.Tools.Hosting.csproj" />
     <Using Include="Xunit" />
   </ItemGroup>
 </Project>
