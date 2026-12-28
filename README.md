@@ -9,7 +9,8 @@ Toolsemble is an ASP.NET Core application federation framework. The initial extr
 | Library | Responsibility |
 | --- | --- |
 | Toolsemble.Core | Stable mode definitions and registry, plugin registration, host bindings, request/preview resolution, route and asset ownership, external resource bindings, Razor view selection, request timing. |
-| Toolsemble.Content | Markdown rendering, installed directive contracts, content input limits and managed-media validation. |
+| Toolsemble.Content | Authored metadata, Markdown rendering and component composition, revision/asset contracts and input validation. |
+| Toolsemble.Content.Storage | Configured relational sources, EF schema, current-revision repository, revision authoring, media replacement/usage and source transfers. |
 | Toolsemble.Tools | Independent Tool registration, public routing contract, integration version policy and upstream URL/request bounds. |
 
 Each library can be built and packed separately. No library depends on the existing Site, its domains, live databases, or its product-specific business logic. This is the first extraction stage, not a complete replacement for the existing host.

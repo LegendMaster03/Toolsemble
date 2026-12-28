@@ -17,10 +17,24 @@ account authorization. No preview cookie grants trust or privilege. Existing rou
 and asset boundaries and synthetic/fallback semantics are preserved by the deployment
 adapter.
 
+## Stage 3: content persistence and authoring
+
+Content models, authoring validation and component composition are portable. The
+Content.Storage library owns named sources, SQLite/PostgreSQL schema, revision
+authoring, source-local reads, media replacement/dependency usage and copying.
+The Site supplies the legacy mode aliases, historical registration migrations,
+registered normal modes, and its public redirect namespace policy. No domain
+catalog or connection settings are included in the framework.
+
+The EF entities and DbSets form the low-level storage extension surface;
+they do not authorize HTTP callers. The Site still owns request-scoped content
+composition, media visibility and redirect endpoints pending extraction of those
+services against a shared runtime context.
+
 ## Remaining extraction boundaries
 
 1. Complete mode presentation and synthetic Development/fallback UI: migrate portable views and static assets into a Razor class library and remove remaining legacy enum projections.
-2. Content storage and authoring: isolate registration-specific migration data, preserve media policy, storage topology and schema compatibility.
+2. Complete content request composition, visibility, asset access and redirect services against a portable request context; retain authorization at the host boundary.
 3. Identity and authorization: separate plugin-owned Discord persistence and registration, keep data protection application identity installation-owned, retain scoped capability behavior.
 4. Tool hosting: extract generic proxy, session, lifecycle and delegation implementations; move Dorks & Dice campaign and character authorization projections into a consumer extension. Preserve existing HTTP wire names until a versioned transition is available.
 5. Host composition and tool authoring: expose registration extensions, package reusable UI and assets, provide a minimal example host and tool-development templates. Existing applications must remain independently deployable.

@@ -6,6 +6,7 @@
     <PackageReference Include="xunit.runner.visualstudio" Version="3.1.4" PrivateAssets="all" />
     <ProjectReference Include="../../src/Toolsemble.Core/Toolsemble.Core.csproj" />
     <ProjectReference Include="../../src/Toolsemble.Content/Toolsemble.Content.csproj" />
+    <ProjectReference Include="../../src/Toolsemble.Content.Storage/Toolsemble.Content.Storage.csproj" />
     <ProjectReference Include="../../src/Toolsemble.Tools/Toolsemble.Tools.csproj" />
     <Using Include="Xunit" />
   </ItemGroup>
