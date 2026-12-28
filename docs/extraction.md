@@ -27,14 +27,22 @@ registered normal modes, and its public redirect namespace policy. No domain
 catalog or connection settings are included in the framework.
 
 The EF entities and DbSets form the low-level storage extension surface;
-they do not authorize HTTP callers. The Site still owns request-scoped content
-composition, media visibility and redirect endpoints pending extraction of those
-services against a shared runtime context.
+they do not authorize HTTP callers. The Site supplies the authorized request scope for content composition, media visibility
+and redirects. HTTP endpoints, authentication and editor authorization remain installation
+boundaries.
+
+## Stage 4: request-scoped content access
+
+The content read scope carries the resolved normal mode and synthetic developer authority,
+not a user-selectable flag. Shared source policy, composition, catalog visibility, media upload
+and public visibility, redirects, homepage selection, and editor source access are reusable.
+The Site adapts its existing mode context and redirect namespaces. Source selection runs before
+publication checks; a preview can not override sources without developer inspection authority.
 
 ## Remaining extraction boundaries
 
 1. Complete mode presentation and synthetic Development/fallback UI: migrate portable views and static assets into a Razor class library and remove remaining legacy enum projections.
-2. Complete content request composition, visibility, asset access and redirect services against a portable request context; retain authorization at the host boundary.
+2. Package portable content controllers and editor views once shared Identity authorization is extracted.
 3. Identity and authorization: separate plugin-owned Discord persistence and registration, keep data protection application identity installation-owned, retain scoped capability behavior.
 4. Tool hosting: extract generic proxy, session, lifecycle and delegation implementations; move Dorks & Dice campaign and character authorization projections into a consumer extension. Preserve existing HTTP wire names until a versioned transition is available.
 5. Host composition and tool authoring: expose registration extensions, package reusable UI and assets, provide a minimal example host and tool-development templates. Existing applications must remain independently deployable.
