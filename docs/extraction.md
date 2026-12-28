@@ -50,11 +50,23 @@ database defaults and concrete EF account model. The portable role hierarchy rej
 unknown mode scopes by default; the Site legacy adapter preserves dynamic mode
 capability checks at its existing registered-mode request and storage boundaries.
 
+## Stage 6: identity persistence and external account linking
+
+The shared identity library supplies account and activation model configuration.
+The existing installation retains its concrete entities, migration history and
+Data Protection application identity. Discord-specific tables are configured
+by the installed integration instead of the generic account mappings.
+The optional Identity.AccountLinks library owns provider registration, catalog
+validation, and protocol adapters. Existing protected state and authentication
+token names are supplied by the installation. The authenticated callback,
+one-time nonce consumption, mode activation and account UI remain in the Site
+until the generic host/controller extraction.
+
 ## Remaining extraction boundaries
 
 1. Complete mode presentation and synthetic Development/fallback UI: migrate portable views and static assets into a Razor class library and remove remaining legacy enum projections.
 2. Package portable content controllers and editor views once shared Identity authorization is extracted.
-3. Complete Identity persistence and account linking: separate plugin-owned Discord persistence and registration, extract account linking contracts/providers, keep data protection application identity installation-owned.
+3. Move shared account-link callback orchestration and account UI into the reusable host; keep installation-owned migration history and Data Protection naming.
 4. Tool hosting: extract generic proxy, session, lifecycle and delegation implementations; move Dorks & Dice campaign and character authorization projections into a consumer extension. Preserve existing HTTP wire names until a versioned transition is available.
 5. Host composition and tool authoring: expose registration extensions, package reusable UI and assets, provide a minimal example host and tool-development templates. Existing applications must remain independently deployable.
 
