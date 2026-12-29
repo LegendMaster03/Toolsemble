@@ -6,7 +6,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <!-- The source checkout uses project references. Generated applications default to packages. -->
     <ToolsembleSourceRoot Condition="'$(ToolsembleSourceRoot)' == ''">../../src</ToolsembleSourceRoot>
-    <ToolsembleVersion>0.1.0-alpha.1</ToolsembleVersion>
+    <ToolsembleVersion>0.1.0-alpha.2</ToolsembleVersion>
   </PropertyGroup>
   <ItemGroup Condition="'$(ToolsembleSourceRoot)' != 'packages'">
     <ProjectReference Include="$(ToolsembleSourceRoot)/Toolsemble.Core/Toolsemble.Core.csproj" />

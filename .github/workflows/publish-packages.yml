@@ -20,14 +20,14 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: '10.0.x'
-      - run: dotnet test Toolsemble.slnx --configuration Release
+      - run: dotnet test tests/Toolsemble.Tests/Toolsemble.Tests.csproj --configuration Release
       - run: dotnet pack Toolsemble.slnx --configuration Release --output artifacts
       - run: bash scripts/verify-template.sh packages artifacts
       - name: Record the verified release set
         run: |
           cd artifacts
-          # The current release is eight libraries plus the template package.
-          test "$(find . -maxdepth 1 -name 'Toolsemble.*.nupkg' | wc -l)" -eq 9
+          # The current release is nine libraries plus the template package.
+          test "$(find . -maxdepth 1 -name 'Toolsemble.*.nupkg' | wc -l)" -eq 10
           sha256sum Toolsemble.*.nupkg > SHA256SUMS
       - uses: actions/upload-artifact@v4
         with:
@@ -37,8 +37,20 @@ jobs:
             artifacts/SHA256SUMS
           if-no-files-found: error
 
+  operator:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    container:
+      image: mcr.microsoft.com/playwright/dotnet:v1.62.0-noble
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - run: dotnet test tests/Toolsemble.OperatorRuntime.Tests/Toolsemble.OperatorRuntime.Tests.csproj --configuration Release
+
   publish:
-    needs: build
+    needs: [build, operator]
     runs-on: ubuntu-latest
     permissions:
       contents: read

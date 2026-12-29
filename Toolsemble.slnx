@@ -8,6 +8,7 @@
     <Project Path="src/Toolsemble.Tools/Toolsemble.Tools.csproj" />
     <Project Path="src/Toolsemble.Tools.Hosting/Toolsemble.Tools.Hosting.csproj" />
     <Project Path="src/Toolsemble.Tools.Storage/Toolsemble.Tools.Storage.csproj" />
+    <Project Path="src/Toolsemble.OperatorRuntime/Toolsemble.OperatorRuntime.csproj" />
   </Folder>
   <Folder Name="/templates/">
     <Project Path="templates/Toolsemble.Web/Toolsemble.Web.csproj" />
@@ -16,5 +17,6 @@
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/Toolsemble.Tests/Toolsemble.Tests.csproj" />
+    <Project Path="tests/Toolsemble.OperatorRuntime.Tests/Toolsemble.OperatorRuntime.Tests.csproj" />
   </Folder>
 </Solution>
