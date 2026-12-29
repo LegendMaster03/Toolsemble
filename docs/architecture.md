@@ -50,3 +50,12 @@ host MVC controllers, no ticket-issuing store and no installation-specific
 projection. Tools.Hosting supplies the authoritative gateway, issuance,
 redemption and browser shell. Independent Tool services can reference Tools
 for protected endpoints without adding Hosting as an application part.
+
+## Optional deployment tooling
+
+The reusable `.github/actions/verify-dotnet` composite action checks a local
+Docker image against Microsoft's current stable .NET 10 servicing metadata.
+It is independent of application modes, packages, or deployment hosts. Consumers
+can pin a reviewed Toolsemble commit instead of referencing another installed
+application's repository. The action performs verification only and does not
+build, publish, or deploy the caller's image.
