@@ -1,0 +1,16 @@
+@model Toolsemble.Identity.RegisterViewModel
+@{
+    ViewData["Title"] = "Create an account";
+    ViewData["Robots"] = "noindex, nofollow";
+}
+<h1>Create an account</h1>
+<p>Verify your email to sign in. Registration does not grant editor or administrative roles.</p>
+<div asp-validation-summary="All" role="alert"></div>
+<form method="post" action="/account/register">
+    @Html.AntiForgeryToken()
+    <label>Display name <input asp-for="DisplayName" autocomplete="name" /></label>
+    <label>Email <input asp-for="Email" autocomplete="email" /></label>
+    <label>Password <input asp-for="Password" autocomplete="new-password" /></label>
+    <label>Confirm password <input asp-for="ConfirmPassword" autocomplete="new-password" /></label>
+    <button>Create account</button>
+</form>

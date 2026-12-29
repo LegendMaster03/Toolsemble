@@ -1,0 +1,38 @@
+@* The shared module shell preserves the public root and context contract.
+   Host authorization and upstream destination checks remain server-side. *@
+@model ToolRegistration
+@{
+    var style = ViewData["EmbeddedToolShellStyle"] as EmbeddedToolShellStyle ?? new();
+    var basePath = ViewData["ToolBasePath"] as string ?? ToolPublicRoute.GetPath(Model);
+    var route = ViewData["ToolRoute"] as string ?? "/";
+    var contextUrl = ViewData["ToolContextUrl"] as string ?? $"/tool-host/{Model.Slug}/context";
+    var configured = !string.IsNullOrWhiteSpace(Model.UpstreamBaseUrl)
+        && !string.IsNullOrWhiteSpace(Model.FrontendEntryPoint);
+    var moduleUrl = configured ? $"/tool-modules/{Model.Slug}{Model.FrontendEntryPoint}" : null;
+}
+@if (Model.IntegrationType == ToolIntegrationType.EmbeddedModule)
+{
+    <div id="tool-root" data-tool-slug="@Model.Slug" data-tool-base-path="@basePath"
+         data-tool-route="@route" data-tool-context-url="@contextUrl" data-tool-module-url="@moduleUrl">
+        <div id="tool-load-status" class="@style.StatusClass">
+            <h1 class="@style.HeadingClass">@Model.DisplayName</h1>
+            @if (!string.IsNullOrWhiteSpace(Model.Description))
+            {
+                <p class="@style.DescriptionClass">@Model.Description</p>
+            }
+            <p class="@style.MessageClass" role="status" aria-live="polite">@(configured
+                ? "Loading interactive tool…"
+                : "This tool is registered but its embedded module endpoint is not configured yet.")</p>
+        </div>
+    </div>
+    @if (configured)
+    {
+        <template id="tool-load-failure-template">
+            <div class="@style.FailureClass">
+                <h2 class="@style.FailureHeadingClass">Tool unavailable</h2>
+                <p class="@style.MessageClass" role="alert">The tool is configured but its frontend module could not be loaded. The main site is still available.</p>
+            </div>
+        </template>
+        <script type="module" src="~/_content/Toolsemble.Tools.Hosting/js/embedded-tool-loader.js" asp-append-version="true"></script>
+    }
+}

@@ -1,0 +1,7 @@
+bin/
+obj/
+*.user
+appsettings.Local.json
+Data/*.db
+Data/*.db-*
+Data/keys/

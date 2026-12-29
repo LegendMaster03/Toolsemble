@@ -1,0 +1,29 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <PropertyGroup>
+    <IsPackable>false</IsPackable>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <!-- The source checkout uses project references. Generated applications default to packages. -->
+    <ToolsembleSourceRoot Condition="'$(ToolsembleSourceRoot)' == ''">../../src</ToolsembleSourceRoot>
+    <ToolsembleVersion>0.1.0-alpha.1</ToolsembleVersion>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(ToolsembleSourceRoot)' != 'packages'">
+    <ProjectReference Include="$(ToolsembleSourceRoot)/Toolsemble.Core/Toolsemble.Core.csproj" />
+    <ProjectReference Include="$(ToolsembleSourceRoot)/Toolsemble.Content/Toolsemble.Content.csproj" />
+    <ProjectReference Include="$(ToolsembleSourceRoot)/Toolsemble.Content.Storage/Toolsemble.Content.Storage.csproj" />
+    <ProjectReference Include="$(ToolsembleSourceRoot)/Toolsemble.Identity/Toolsemble.Identity.csproj" />
+    <ProjectReference Include="$(ToolsembleSourceRoot)/Toolsemble.Tools/Toolsemble.Tools.csproj" />
+    <ProjectReference Include="$(ToolsembleSourceRoot)/Toolsemble.Tools.Hosting/Toolsemble.Tools.Hosting.csproj" />
+    <ProjectReference Include="$(ToolsembleSourceRoot)/Toolsemble.Tools.Storage/Toolsemble.Tools.Storage.csproj" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(ToolsembleSourceRoot)' == 'packages'">
+    <PackageReference Include="Toolsemble.Core" Version="[$(ToolsembleVersion)]" />
+    <PackageReference Include="Toolsemble.Content" Version="[$(ToolsembleVersion)]" />
+    <PackageReference Include="Toolsemble.Content.Storage" Version="[$(ToolsembleVersion)]" />
+    <PackageReference Include="Toolsemble.Identity" Version="[$(ToolsembleVersion)]" />
+    <PackageReference Include="Toolsemble.Tools" Version="[$(ToolsembleVersion)]" />
+    <PackageReference Include="Toolsemble.Tools.Hosting" Version="[$(ToolsembleVersion)]" />
+    <PackageReference Include="Toolsemble.Tools.Storage" Version="[$(ToolsembleVersion)]" />
+  </ItemGroup>
+</Project>

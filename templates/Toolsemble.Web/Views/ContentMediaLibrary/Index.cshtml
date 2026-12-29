@@ -1,0 +1,28 @@
+@model Toolsemble.Content.ContentAssetLibraryViewModel
+@{
+    ViewData["Title"] = "Media library";
+    ViewData["Robots"] = "noindex, nofollow";
+}
+<h1>Media library</h1>
+<p><a href="/editor/content">Back to content</a></p>
+@if (TempData["ContentMediaError"] is string error) { <p role="alert">@error</p> }
+@if (TempData["ContentMediaSuccess"] is string success) { <p role="status">@success</p> }
+<form method="post" enctype="multipart/form-data" action="@($"{Model.RouteBase}/upload")">
+    @Html.AntiForgeryToken()
+    <label>Add media <input type="file" name="file" required /></label>
+    <button>Upload</button>
+</form>
+@if (Model.Assets.Count == 0) { <p>No media has been uploaded.</p> }
+@foreach (var asset in Model.Assets)
+{
+    <section>
+        <h2>@asset.FileName</h2>
+        <p><a href="@($"{Model.RouteBase}/{asset.AssetKey}/preview")">Preview</a></p>
+        <label>Markdown reference <input value="@asset.MarkdownReference" readonly /></label>
+        <form method="post" enctype="multipart/form-data" action="@($"{Model.RouteBase}/{asset.AssetKey}/replace")">
+            @Html.AntiForgeryToken()
+            <label>Replacement <input type="file" name="file" /></label>
+            <button>Replace</button>
+        </form>
+    </section>
+}

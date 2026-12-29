@@ -1,0 +1,8 @@
+@model Toolsemble.Identity.ResendConfirmationViewModel
+<h1>Resend confirmation</h1>
+<div asp-validation-summary="All" role="alert"></div>
+<form method="post" action="/account/resend-confirmation">
+    @Html.AntiForgeryToken()
+    <label>Email <input asp-for="Email" autocomplete="email" /></label>
+    <button>Send confirmation</button>
+</form>

@@ -1,0 +1,15 @@
+@model Toolsemble.Identity.DeleteAccountViewModel
+@{
+    ViewData["Title"] = "Delete account";
+    ViewData["Robots"] = "noindex, nofollow";
+}
+<h1>Delete account</h1>
+<p>This removes your sign-in credentials and personal account details. Your internal account ID remains for historical references.</p>
+<div asp-validation-summary="All" role="alert"></div>
+<form method="post" action="/account/delete">
+    @Html.AntiForgeryToken()
+    <label asp-for="Password"></label>
+    <input asp-for="Password" autocomplete="current-password" required />
+    <button type="submit">Delete account</button>
+    <a href="/account">Cancel</a>
+</form>

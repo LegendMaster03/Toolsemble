@@ -1,0 +1,19 @@
+name: Validate Toolsemble
+
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - run: dotnet test Toolsemble.slnx --configuration Release
+      - run: bash scripts/verify-template.sh
+      - run: dotnet pack Toolsemble.slnx --configuration Release --output artifacts
+      - run: bash scripts/verify-template.sh packages artifacts

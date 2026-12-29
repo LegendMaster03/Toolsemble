@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><IsPackable>false</IsPackable></PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.TestHost" Version="10.0.16" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.14.1" />
+    <PackageReference Include="xunit" Version="2.9.3" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="3.1.4" PrivateAssets="all" />
+    <ProjectReference Include="../../src/Toolsemble.Core/Toolsemble.Core.csproj" />
+    <ProjectReference Include="../../src/Toolsemble.Identity/Toolsemble.Identity.csproj" />
+    <ProjectReference Include="../../src/Toolsemble.Identity.AccountLinks/Toolsemble.Identity.AccountLinks.csproj" />
+    <ProjectReference Include="../../src/Toolsemble.Content/Toolsemble.Content.csproj" />
+    <ProjectReference Include="../../src/Toolsemble.Content.Storage/Toolsemble.Content.Storage.csproj" />
+    <ProjectReference Include="../../src/Toolsemble.Tools/Toolsemble.Tools.csproj" />
+    <ProjectReference Include="../../src/Toolsemble.Tools.Hosting/Toolsemble.Tools.Hosting.csproj" />
+    <ProjectReference Include="../../src/Toolsemble.Tools.Storage/Toolsemble.Tools.Storage.csproj" />
+    <Using Include="Xunit" />
+  </ItemGroup>
+</Project>

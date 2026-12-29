@@ -1,0 +1,21 @@
+@model Toolsemble.Content.ContentAuthoringIndexViewModel
+@{
+    ViewData["Title"] = "Content editor";
+    ViewData["Robots"] = "noindex, nofollow";
+}
+<h1>Content editor</h1>
+<p>@Model.ModeDisplayName</p>
+<p><a href="@($"{Model.RouteBase}/new")">New content</a> · <a href="/editor/media">Media library</a></p>
+@if (Model.Entries.Count == 0)
+{
+    <p>No editable content is available.</p>
+}
+else
+{
+    <ul>
+        @foreach (var entry in Model.Entries)
+        {
+            <li><a href="@($"{Model.RouteBase}/{entry.Item.Slug}/edit?source={Uri.EscapeDataString(entry.SourceKey)}")">@entry.Item.Title</a> (@entry.SourceDisplayName)</li>
+        }
+    </ul>
+}
