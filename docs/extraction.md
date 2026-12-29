@@ -277,3 +277,25 @@ opts in and verifies actual host-to-Tool authenticated gateway execution.
 5. Host composition and Tool authoring: extend the tested blank application template with remaining portable account/content presentation and the reusable developer-side authenticated ticket client where an existing Tool requires it. Existing applications must remain independently deployable.
 
 Do not move deployment secrets, local content, portfolio assets, production domains, or current site business logic into the framework. Validate each extraction with independent library tests and the Site consumer regression suite before replacing the deployed behavior.
+
+## Release and consumer cutover
+
+A consuming host installs an exact-version package set, rather than a source
+submodule. The manually invoked package-release workflow runs framework tests,
+packs the release and validates the generated applications using only packages
+before publishing to GitHub Packages. It is restricted to the reviewed main
+branch and never runs on a push.
+
+Package access is independent of host or source repository visibility. Before
+cutting over a consumer, grant its workflow repository read access to the
+required packages. Keep existing package versions immutable; if a published
+release needs a correction, increment the shared package version and validate
+the new release before updating a consumer. Do not merge a package-only
+consumer until its selected release can be restored by its own CI and its
+existing regression and deployment-image checks have passed.
+
+The current Site migration retains the installation's concrete mode modules,
+migration histories, configuration, domain services and compatibility
+adapters. Remaining presentation extraction can proceed through subsequent
+framework releases; no site-specific code needs to be published as part of
+those releases.
