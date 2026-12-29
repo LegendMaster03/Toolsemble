@@ -18,6 +18,14 @@ public static class OperatorRuntimeHosting
     public static IServiceCollection AddToolsembleOperatorRuntime(
         this IServiceCollection services, OperatorRuntimeOptions options)
     {
+        ArgumentNullException.ThrowIfNull(options);
+        if (string.IsNullOrWhiteSpace(options.OperatorToken))
+            throw new ArgumentException("A Site operator credential is required.", nameof(options));
+        if (!options.SmokeMode &&
+            (string.IsNullOrWhiteSpace(options.RuntimeApiToken) ||
+             string.Equals(options.RuntimeApiToken, options.OperatorToken, StringComparison.Ordinal)))
+            throw new ArgumentException("Service mode requires a separate runtime-control credential.", nameof(options));
+
         services.AddSingleton(options);
         services.AddSingleton<NavigationPolicy>();
         // Operator credentials must not follow redirects or enter a shared cookie jar.

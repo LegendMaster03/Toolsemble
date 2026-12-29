@@ -30,8 +30,9 @@ public sealed class RuntimeApiAuthenticationMiddleware(
     }
 
     private static bool RequiresRuntimeAuthentication(PathString path) =>
-        path.StartsWithSegments("/api/v1", StringComparison.Ordinal)
-        || path.StartsWithSegments("/mcp", StringComparison.Ordinal);
+        // ASP.NET route matching is case-insensitive; enforce the same boundary here.
+        path.StartsWithSegments("/api/v1", StringComparison.OrdinalIgnoreCase)
+        || path.StartsWithSegments("/mcp", StringComparison.OrdinalIgnoreCase);
 
     private static bool FixedTimeEquals(string supplied, string? expected)
     {

@@ -38,6 +38,19 @@ public sealed class ConfigurationAndSecurityTests
     }
 
     [Fact]
+    public void ReusingTheSiteCredentialForRuntimeControlIsRejected()
+    {
+        var configuration = BuildConfiguration(new Dictionary<string, string?>
+        {
+            ["TOOLSEMBLE_SITE_URL"] = "https://example.test",
+            ["TOOLSEMBLE_OPERATOR_TOKEN"] = "shared-secret",
+            ["TOOLSEMBLE_RUNTIME_API_TOKEN"] = "shared-secret"
+        });
+        Assert.Throws<OptionsValidationException>(() =>
+            OperatorRuntimeOptions.FromConfiguration(configuration, smokeMode: false));
+    }
+
+    [Fact]
     public void InstallationCanUseItsOwnConfigurationPrefix()
     {
         var configuration = BuildConfiguration(new Dictionary<string, string?>
@@ -61,6 +74,8 @@ public sealed class ConfigurationAndSecurityTests
     [InlineData("/api/v1/browser/status")]
     [InlineData("/mcp")]
     [InlineData("/mcp/")]
+    [InlineData("/MCP")]
+    [InlineData("/API/V1/browser/status")]
     public async Task RuntimeControlSurfacesAreNotAnonymous(string path)
     {
         var options = new OperatorRuntimeOptions

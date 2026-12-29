@@ -47,6 +47,9 @@ public sealed class OperatorRuntimeOptions
             throw Validation($"{prefix}RUNTIME_API_TOKEN is required when running the service.");
         }
 
+        if (!smokeMode && string.Equals(runtimeApiToken, operatorToken, StringComparison.Ordinal))
+            throw Validation($"{prefix}RUNTIME_API_TOKEN must be different from {prefix}OPERATOR_TOKEN.");
+
         var headless = !bool.TryParse(configuration[prefix + "BROWSER_HEADLESS"], out var configuredHeadless)
             || configuredHeadless;
 
