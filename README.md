@@ -15,6 +15,7 @@ Toolsemble is an ASP.NET Core application federation framework. The initial extr
 | Toolsemble.Identity.AccountLinks | Optional OAuth/OpenIddict adapters, provider registry, protected callback validation, global linking and per-mode activation. |
 | Toolsemble.Tools.Hosting | Optional HTTP proxy, health checks, capability stores, authentication context contracts, MVC endpoints and browser gateway. |
 | Toolsemble.Tools.Storage | Independent JSON and SQLite/PostgreSQL Tool registries, stable identifiers, explicit initial delegation policy and schema migrations. |
+| Toolsemble.OperatorRuntime | Optional, independently deployed authenticated browser service with semantic JSON and MCP interfaces; no browser dependency in the normal host. |
 | Toolsemble.Tools | Independent Tool registration, public routing contract, integration version policy and upstream URL/request bounds. |
 
 Each library can be built and packed separately. The versioned Toolsemble.Templates package generates a standalone host with pinned NuGet dependencies by default. No library depends on the existing Site, its domains, live databases, or its product-specific business logic. This is the first extraction stage, not a complete replacement for the existing host.
@@ -31,7 +32,7 @@ The independent Tool starter is also available as `dotnet new toolsemble-tool` a
 
 ## Build and test
 
-Requires the .NET 10 SDK.
+Requires the .NET 10 SDK. The optional Operator Runtime integration tests also require the matching Playwright Chromium installation, as described in [Operator Runtime](docs/operator-runtime.md).
 
 ```sh
 dotnet test Toolsemble.slnx
