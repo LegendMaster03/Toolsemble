@@ -18,9 +18,11 @@ Toolsemble is an ASP.NET Core application federation framework. The initial extr
 | Toolsemble.OperatorRuntime | Optional, independently deployed authenticated browser service with semantic JSON and MCP interfaces; no browser dependency in the normal host. |
 | Toolsemble.Tools | Independent Tool registration, public routing contract, integration version policy and upstream URL/request bounds. |
 
-Each library can be built and packed separately. The versioned Toolsemble.Templates package generates a standalone host with pinned NuGet dependencies by default. No library depends on the existing Site, its domains, live databases, or its product-specific business logic. This is the first extraction stage, not a complete replacement for the existing host.
+Each library can be built and packed separately. The versioned Toolsemble.Templates package generates a standalone host with pinned NuGet dependencies by default. No library depends on the existing Site, its domains, live databases, or its product-specific business logic. The framework's first package release (`0.1.0-alpha.1`) is available through GitHub Packages. The source version may be newer; see the [installation guide](docs/getting-started.md) for source and package workflows.
 
 ## Create a new application
+
+The [Toolsemble website](https://toolsemble.com/) introduces the framework and its architecture.
 
 The runnable blank template lives in `templates/Toolsemble.Web`. It contains no site modes, registered Tools, account providers or application content. Start it with:
 
