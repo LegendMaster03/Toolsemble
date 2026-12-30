@@ -1,6 +1,6 @@
 # Start a new Toolsemble project
 
-The blank template contains no installed Tools, populated data, external account providers, or registered sites. It runs as an ordinary ASP.NET Core MVC application. The framework is being extracted and packages are not yet published.
+The blank template contains no installed Tools, populated data, external account providers, or registered sites. It runs as an ordinary ASP.NET Core MVC application. Toolsemble is in alpha development. The first package release, `0.1.0-alpha.1`, has been published to GitHub Packages. The source checkout may contain a newer version than the published release.
 
 ## Run from source
 
@@ -18,13 +18,20 @@ Build a local release set without publishing anything externally:
 
 ```sh
 dotnet pack Toolsemble.slnx --configuration Release --output artifacts
-dotnet new install ./artifacts/Toolsemble.Templates.0.1.0-alpha.1.nupkg
+version=0.1.0-alpha.2 # Set to the version in Directory.Build.props
+dotnet new install "./artifacts/Toolsemble.Templates.${version}.nupkg"
 dotnet new toolsemble-web -n MyApplication -o ../MyApplication
 dotnet restore ../MyApplication/MyApplication.csproj --source "$(pwd)/artifacts" --source https://api.nuget.org/v3/index.json
 dotnet run --project ../MyApplication/MyApplication.csproj --no-restore
 ```
 
-The default generated host pins framework package references to its release version and does not need a Toolsemble source checkout. Use a private or local package feed until public distribution is authorized. Keep the template version in its project file aligned with the library release in `Directory.Build.props`; package acceptance verifies the dependency graph.
+Set `version` to the version in `Directory.Build.props`. The generated host pins its framework package dependencies to the template release and does not need a Toolsemble source checkout. Keep the template version in its project file aligned with the library release in `Directory.Build.props`; package acceptance verifies the dependency graph.
+
+## Use published packages
+
+Published releases are hosted on [GitHub Packages](https://github.com/LegendMaster03/Toolsemble/packages). The NuGet feed is `https://nuget.pkg.github.com/LegendMaster03/index.json` (not nuget.org). GitHub's NuGet registry requires authentication, including for public packages. Configure package access according to the [GitHub NuGet registry guide](https://docs.github.com/en/packages/working-with-a-github-packages-registry/working-with-the-nuget-registry), using a token with read-only package access. Do not commit credentials. Retain nuget.org as a source for third-party dependencies.
+
+Use an available published template version and the matching framework library versions. A source version does not become a published version until its package release workflow succeeds.
 
 ## Generate a host for framework development
 
